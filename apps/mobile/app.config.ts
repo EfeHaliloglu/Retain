@@ -54,7 +54,7 @@ const config: ExpoConfig = {
   },
   extra: {
     eas: {
-      // `eas init` bu alanı doldurur.
+      projectId: "1e2febf8-7b48-4695-98ce-ea28d3174d1c",
     },
   },
 };
