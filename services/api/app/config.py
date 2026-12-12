@@ -11,7 +11,10 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+# Repoda: retain/services/api/app/config.py → retain/. Docker imajında: /app/app/config.py
+# (üst klasör az); orada REPO_ROOT kullanılmaz, ayarlar ortam değişkenlerinden gelir.
+REPO_ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parents[1]
 SERVER_VERSION = "0.1.0"
 
 

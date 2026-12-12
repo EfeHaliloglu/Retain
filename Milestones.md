@@ -196,12 +196,12 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] 1.12 `FakeSTT` ve `FakeLLM` sağlayıcıları; `tests/fixtures/` altında kayıtlı yanıtlar. **S**
 
 ### 1.D Altyapı ve sözleşme
-- [x] 1.13 *(yazıldı; makinede Docker olmadığı için denenmedi)* `Dockerfile` (ffmpeg kurulu, `api` ve `worker` aynı imaj), `infra/docker-compose.yml` (`db`, `api`, `worker`), `infra/.env.example` (README §11). **M**
+- [x] 1.13 `Dockerfile` (ffmpeg kurulu, `api` ve `worker` aynı imaj), `infra/docker-compose.yml` (`db`, `api`, `worker`), `infra/.env.example` (README §11). **M**
 - [x] 1.14 `scripts/gen-api-types.sh`: OpenAPI şemasından `apps/mobile/src/api/schema.d.ts`. Windows'ta Git Bash ile çalıştığı doğrulanır; ayrıca `npm run gen:api` olarak da tanımlanır. **S**
 - [x] 1.15 Testler: uçtan uca sahte hat (ses segmentli, içe aktarılan dosyalı, yalnızca not ve yalnızca fotoğraf oturumları), idempotentlik, kuyruk geri alma ve tekrar deneme, `409` çakışmaları, senkron imleci. **L**
 
 **Kabul kriterleri**
-- [ ] `docker compose up -d --build` ile her şey ayağa kalkıyor; `GET /v1/health` yanıt veriyor.
+- [x] `docker compose up -d --build` ile her şey ayağa kalkıyor; `GET /v1/health` yanıt veriyor.
 - [x] `pytest` yeşil (idempotentlik ve kuyruk testleri dahil). *(41 test; gömülü PostgreSQL ile)*
 - [x] `curl` ile pair → oturum → segment → finalize → sahte hat → `ready` akışı çalışıyor.
 - [x] OpenAPI'den mobil TS tipleri üretiliyor ve `git diff` temiz.

@@ -2,7 +2,7 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
-## Faz 1: Backend çekirdeği (kod tamam; Docker denemesi bekliyor)
+## Faz 1: Backend çekirdeği (tamam, `faz-1`)
 
 ### 2026-12-13
 
@@ -27,8 +27,12 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - UUIDv7 aynı milisaniyede sıralı değildi (RFC 9562 sayaç yöntemi).
 - `pair` komutu Windows'ta çıktı yönlendirilince QR karakterlerinde çöküyordu.
 
-**Açık kalanlar**
-- `docker compose up` denemesi (makinede Docker yok). Faz 4 öncesi karar: Docker Desktop mı, Docker'sız mı.
+**Docker denemesi (kullanıcı Docker Desktop kurdu)**
+- `docker compose -f infra/docker-compose.yml up -d --build`: `db`, `api`, `worker` ayakta; migration açılışta çalışıyor; `health`, `pair` (konteyner içinde), oturum, segment yükleme, `finalize` çalıştı.
+- Docker'ın yakaladığı iki hata düzeltildi: `config.py` imajdaki daha sığ klasör yapısında açılışta çöküyordu; worker, sağlayıcı kurulamayınca iş parçacığını kaybediyordu (artık 30 s'de bir yeniden dener).
+- `pair` artık önce QR dosyasını yazıp sonra cihazı kaydediyor (dosya yazılamazsa yetim cihaz kalmıyor).
+- Kullanıcının kurduğu yerel PostgreSQL 19'da veritabanı oluşmamış: kurucunun `initdb` adımı Windows bölge adındaki "ü" harfinde düştü ("Turkish_Türkiye.1254" contains non-ASCII characters). Servis ve veri klasörü yok. Geliştirme Docker'daki PostgreSQL 17 ile, testler gömülü PostgreSQL ile yürüdüğü için yerel kurulum gerekmiyor.
+- **Karar (Faz 4 öncesi karar noktası):** Sunucu Docker Desktop ile çalışır.
 
 ## Faz 0: Keşif ve risk avı (sürüyor)
 

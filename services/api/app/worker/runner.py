@@ -97,8 +97,16 @@ def run_until_idle(db: Session, ctx: StageContext, *, max_jobs: int = 500, ignor
 
 def _loop(worker_id: str, stop: threading.Event) -> None:
     settings = get_settings()
-    ctx = default_context(worker_id)
     factory = dbmod.session_factory()
+    while True:
+        try:
+            ctx = default_context(worker_id)
+            break
+        except Exception:
+            # Ör. sağlayıcı anahtarı eksik: süreci düşürmek yerine bekle; API çalışmaya devam eder.
+            log.exception("sağlayıcılar kurulamadı; 30 s sonra tekrar denenecek")
+            if stop.wait(30):
+                return
     last_reap = 0.0
     while not stop.is_set():
         try:

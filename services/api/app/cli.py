@@ -33,17 +33,17 @@ def _out(text: str) -> None:
 def cmd_pair(args: argparse.Namespace) -> int:
     settings = get_settings()
     token = new_token()
-    with dbmod.session_factory()() as db:
-        device = Device(id=uuid7(), name=args.name, token_hash=hash_token(token))
-        db.add(device)
-        db.commit()
-        device_id = device.id
     payload = json.dumps(
         {"v": 1, "url": args.url or settings.public_base_url, "token": token}, separators=(",", ":")
     )
     qr = segno.make(payload, error="m")
     out = Path(args.png)
-    qr.save(str(out), scale=8, border=2)
+    qr.save(str(out), scale=8, border=2)  # önce dosya: yazılamazsa cihaz kaydı da oluşmaz
+    with dbmod.session_factory()() as db:
+        device = Device(id=uuid7(), name=args.name, token_hash=hash_token(token))
+        db.add(device)
+        db.commit()
+        device_id = device.id
     _out(f"Cihaz eklendi: {args.name} ({device_id})")
     _out(f"Sunucu adresi: {args.url or settings.public_base_url}")
     _out("Telefondaki Retain uygulamasında 'QR ile eşleştir' deyip aşağıdaki kodu okut:\n")
