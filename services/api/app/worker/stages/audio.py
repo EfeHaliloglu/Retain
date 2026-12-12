@@ -1,11 +1,12 @@
 """Ses aşamaları: `split`, `normalize`, `transcribe` (README §4.5).
 
-Faz 1'de `AUDIO_BACKEND=passthrough`: içe aktarılan dosya tek segment sayılır ve normalize
-dosyayı olduğu gibi kullanır. Faz 2'de ffmpeg ile gerçek bölme ve 16 kHz mono FLAC gelir.
+`AUDIO_BACKEND=passthrough` (yalnızca testler): içe aktarılan dosya tek segment sayılır ve
+normalize dosyayı olduğu gibi kullanır.
 """
 
 from __future__ import annotations
 
+import itertools
 import uuid
 from datetime import UTC, datetime
 
@@ -13,6 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import storage
+from app.audio import ffmpeg
 from app.ids import uuid7
 from app.models import AudioSegment, Course, Job, TranscriptSeg
 from app.worker.stages.common import StageContext, StageError, get_session, record_usage
@@ -23,6 +25,9 @@ IDX_STRIDE = 100_000
 
 
 def split(db: Session, job: Job, ctx: StageContext) -> None:
+    """İçe aktarılan dosyayı ~5 dakikalık parçalara böler; kesme noktaları mümkünse sessizliğe
+    denk gelir. Parçalar doğrudan 16 kHz mono FLAC yazılır, bu yüzden `normalize` atlanır.
+    Hepsi-ya-hiç: önce bütün dosyalar yazılır, satırlar tek işlemde eklenir."""
     s = get_session(db, job)
     if not s.import_path:
         raise StageError("içe aktarılan dosya yok")
@@ -31,21 +36,37 @@ def split(db: Session, job: Job, ctx: StageContext) -> None:
     src = storage.abs_path(s.import_path)
     if not src.exists():
         raise StageError("içe aktarılan dosya diskte yok")
-    if ctx.settings.audio_backend != "passthrough":
-        raise NotImplementedError("ffmpeg ile bölme Faz 2.1'de")
-    db.add(
-        AudioSegment(
-            id=uuid7(),
-            session_id=s.id,
-            seq=0,
-            path=s.import_path,
-            offset_ms=0,
-            duration_ms=s.duration_ms or 0,
-            sha256=s.import_sha256 or storage.sha256_file(src),
-            bytes=src.stat().st_size,
+
+    if ctx.settings.audio_backend == "passthrough":
+        pieces = [(0, s.duration_ms or 0, s.import_path)]
+    else:
+        duration, silences = ffmpeg.analyze(src)
+        if duration <= 0:
+            raise StageError("ses dosyası okunamadı (süre 0)")
+        bounds = [0, *ffmpeg.plan_cuts(duration, silences), duration]
+        pieces = []
+        for seq, (a, b) in enumerate(itertools.pairwise(bounds)):
+            dest = storage.session_dir(s.id) / "audio" / f"import-{seq:04d}.flac"
+            ffmpeg.to_flac(src, dest, start_ms=a, end_ms=b)
+            pieces.append((a, b - a, storage.rel_path(dest)))
+        s.duration_ms = s.duration_ms or duration
+
+    for seq, (offset, length, rel) in enumerate(pieces):
+        p = storage.abs_path(rel)
+        db.add(
+            AudioSegment(
+                id=uuid7(),
+                session_id=s.id,
+                seq=seq,
+                path=rel,
+                normalized_path=None if ctx.settings.audio_backend == "passthrough" else rel,
+                offset_ms=offset,
+                duration_ms=length,
+                sha256=storage.sha256_file(p),
+                bytes=p.stat().st_size,
+            )
         )
-    )
-    s.expected_segments = 1
+    s.expected_segments = len(pieces)
     db.commit()
 
 
@@ -61,11 +82,18 @@ def normalize(db: Session, job: Job, ctx: StageContext) -> None:
     seg = _segment(db, job)
     if seg.normalized_path:
         return
-    if not storage.abs_path(seg.path).exists():
+    src = storage.abs_path(seg.path)
+    if not src.exists():
         raise StageError("segment dosyası diskte yok")
-    if ctx.settings.audio_backend != "passthrough":
-        raise NotImplementedError("ffmpeg ile normalize Faz 2.2'de")
-    seg.normalized_path = seg.path
+    if ctx.settings.audio_backend == "passthrough":
+        seg.normalized_path = seg.path
+    else:
+        dest = storage.session_dir(seg.session_id) / "normalized" / f"{seg.seq:04d}.flac"
+        try:
+            ffmpeg.to_flac(src, dest)
+        except ffmpeg.FfmpegError as e:
+            raise StageError(f"ses dosyası çözülemedi: {e}") from e
+        seg.normalized_path = storage.rel_path(dest)
     db.commit()
 
 

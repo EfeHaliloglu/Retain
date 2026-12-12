@@ -12,6 +12,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY alembic.ini ./
 COPY alembic ./alembic
+COPY pricing.toml ./
 COPY app ./app
 
 RUN useradd --create-home --uid 10001 retain && mkdir -p /data/storage && chown -R retain /data

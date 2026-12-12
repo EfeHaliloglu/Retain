@@ -213,32 +213,34 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 **Amaç:** Sahte aşamaların yerine gerçeklerini koymak. Bu fazın sonunda sunucu, gerçek bir ses kaydını veya bir not metnini kaynağa bağlı özete, kartlara ve teste çeviriyor.
 
 ### 2.A Ses
-- [ ] 2.1 `split`: içe aktarılan dosyayı ffmpeg ile ~5 dakikalık parçalara böl; mümkünse bölme noktasını `silencedetect` ile sessizliğe denk getir. **M**
-- [ ] 2.2 `normalize`: 16 kHz mono FLAC. `sha256` ile tekrar işleme engeli. **S**
-- [ ] 2.3 `STTProvider` arayüzü, `stt_groq.py` (varsayılan, `prompt` yok) ve `stt_gemini.py` (`gemini-transcribe-1`, `custom_vocabulary`, kelime zaman damgaları); Groq başarısız olursa Gemini'ye düşme; 429/503'te `retry-after` ve geri çekilme (ADR-002). **L**
-- [ ] 2.4 Zaman damgası birleştirme (`offset_ms`), global `idx`, düşük güvenli segment işareti (`[?]`). **S**
+- [x] 2.1 `split`: içe aktarılan dosyayı ffmpeg ile ~5 dakikalık parçalara böl; mümkünse bölme noktasını `silencedetect` ile sessizliğe denk getir. **M**
+- [x] 2.2 `normalize`: 16 kHz mono FLAC. `sha256` ile tekrar işleme engeli. **S**
+- [x] 2.3 `STTProvider` arayüzü, `stt_groq.py` (varsayılan, `prompt` yok) ve `stt_gemini.py` (`gemini-transcribe-1`, `custom_vocabulary`, kelime zaman damgaları); Groq başarısız olursa Gemini'ye düşme; 429/503'te `retry-after` ve geri çekilme (ADR-002). **L**
+- [x] 2.4 Zaman damgası birleştirme (`offset_ms`), global `idx`, düşük güvenli segment işareti (`[?]`). **S**
 
 ### 2.B Metin hattı
-- [ ] 2.5 `transcript_format.py`: README §5.2 biçimi; `s`, `b` ve `n` kimlikleri; işaretler ve notlar blokları. Birim testleriyle (Türkçe karakterler, 999 üstü segment). **M**
-- [ ] 2.6 `LLMProvider` arayüzü ve iki adaptör: `llm_anthropic.py` ve `llm_gemini.py`. Ortak `strict_schema()` yardımcısı Pydantic modelinden şema üretir ve sağlayıcının desteklemediği kısıtları ayıklar; yanıt aynı Pydantic modeliyle yeniden doğrulanır; önbellek (Claude: `cache_control`, Gemini: ortak önek); `prompt_version`; ücretsiz kota 429'larında `retry-after`. Aynı fixture testleri iki adaptör için de koşar. **L**
-- [ ] 2.7 Prompt'lar: `consolidate.v1.md`, `cards.v1.md` (README §5.4 kuralları), `quiz.v1.md` (§5.5), `verify.v1.md`. **L**
-- [ ] 2.8 Aşamalar: `consolidate`, `cards` (hedef kart sayısı formülü; 90 dakikayı aşan kayıtta bölüm grupları), `quiz` (seçenekleri üretimden sonra karıştırma), `verify` (kaynağa bağlılık + `rapidfuzz` tekrar ayıklama). **L**
-- [ ] 2.9 Yalnızca not oturumu: transkript yoksa `split`, `normalize` ve `transcribe` atlanır; kart hedefi kelime sayısından hesaplanır. **S**
-- [ ] 2.10 `regenerate` işi (`cards`, `quiz`, `summary`; isteğe bağlı talimat). Arayüzü Faz 7'de gelir, sunucusu burada hazır olur. **S**
+- [x] 2.5 `transcript_format.py`: README §5.2 biçimi; `s`, `b` ve `n` kimlikleri; işaretler ve notlar blokları. Birim testleriyle (Türkçe karakterler, 999 üstü segment). **M**
+- [x] 2.6 `LLMProvider` arayüzü ve iki adaptör: `llm_anthropic.py` ve `llm_gemini.py`. Ortak `strict_schema()` yardımcısı Pydantic modelinden şema üretir ve sağlayıcının desteklemediği kısıtları ayıklar; yanıt aynı Pydantic modeliyle yeniden doğrulanır; önbellek (Claude: `cache_control`, Gemini: ortak önek); `prompt_version`; ücretsiz kota 429'larında `retry-after`. Aynı fixture testleri iki adaptör için de koşar. **L**
+- [x] 2.7 Prompt'lar: `consolidate.v1.md`, `cards.v1.md` (README §5.4 kuralları), `quiz.v1.md` (§5.5), `verify.v1.md`. **L**
+- [x] 2.8 Aşamalar: `consolidate`, `cards` (hedef kart sayısı formülü; 90 dakikayı aşan kayıtta bölüm grupları), `quiz` (seçenekleri üretimden sonra karıştırma), `verify` (kaynağa bağlılık + `rapidfuzz` tekrar ayıklama). **L**
+- [x] 2.9 Yalnızca not oturumu: transkript yoksa `split`, `normalize` ve `transcribe` atlanır; kart hedefi kelime sayısından hesaplanır. **S**
+- [x] 2.10 `regenerate` işi (`cards`, `quiz`, `summary`; isteğe bağlı talimat). Arayüzü Faz 7'de gelir, sunucusu burada hazır olur. **S**
 
 ### 2.C Maliyet ve ölçüm
-- [ ] 2.11 `usage_events` kaydı, `pricing.toml` (kullanıcı güncel fiyatları girer), `MONTHLY_BUDGET_USD` koruması (`budget_exceeded`, iş kaybolmaz, bütçe artınca devam eder), `GET /v1/usage`. **M**
-- [ ] 2.12 `scripts/eval_cards.py`: kaynağa bağlılık oranı, tekrar oranı, kart uzunluğu ve Bloom dağılımı, işaret ve not karşılama oranı. **M**
-- [ ] 2.13 `@pytest.mark.live` testleri: `samples/` kayıtları ve bir örnek not metniyle gerçek sağlayıcılar (her iki `LLM_PROVIDER` için). **S**
+- [x] 2.11 `usage_events` kaydı, `pricing.toml` (kullanıcı güncel fiyatları girer), `MONTHLY_BUDGET_USD` koruması (`budget_exceeded`, iş kaybolmaz, bütçe artınca devam eder), `GET /v1/usage`. **M**
+- [x] 2.12 `scripts/eval_cards.py`: kaynağa bağlılık oranı, tekrar oranı, kart uzunluğu ve Bloom dağılımı, işaret ve not karşılama oranı. **M**
+- [x] 2.13 `@pytest.mark.live` testleri: `samples/` kayıtları ve bir örnek not metniyle gerçek sağlayıcılar (her iki `LLM_PROVIDER` için). **S**
+
+> **Durum (2026-12-13):** Görevler tamam; kabul kriterleri açık. Bağlılık %44/%87 (hedef %95), `verify.v2` canlı ölçülmedi, Claude canlı testi anahtar bekliyor. Ayrıntı: `docs/PROGRESS.md`.
 
 **Kabul kriterleri**
 - [ ] 4 dakikalık örnek kayıtla gerçek sağlayıcılarla uçtan uca test hem `anthropic` hem `gemini` için geçiyor.
 - [ ] Bütün çıktılar şemaya uygun; kaynağa bağlılık en az %95 (`eval_cards.py` raporu).
 - [ ] Kart sayısı hedef aralıkta; işaretli anların ve önem bildiren notların hepsi kartla karşılanmış.
-- [ ] Çoktan seçmeli sorularda doğru cevap konumu dengeli (karıştırma testi).
+- [x] Çoktan seçmeli sorularda doğru cevap konumu dengeli (karıştırma testi).
 - [ ] Yalnızca not metninden oluşan oturum da kart ve test üretiyor.
-- [ ] `samples/fizik1_ders1_full.m4a` (54 dk, ~50 MB, tek parça) `/import` ile yüklendiğinde bölünüp işleniyor.
-- [ ] Oturum maliyeti `usage_events` içinde; bütçe aşımı testte doğru davranıyor.
+- [x] `samples/fizik1_ders1_full.m4a` (54 dk, ~50 MB, tek parça) `/import` ile yüklendiğinde bölünüp işleniyor.
+- [x] Oturum maliyeti `usage_events` içinde; bütçe aşımı testte doğru davranıyor.
 
 ---
 

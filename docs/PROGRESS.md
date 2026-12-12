@@ -2,6 +2,46 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
+## Faz 2: AI hattı (sürüyor)
+
+### 2026-12-13
+
+**Yapıldı**
+- Ses: `app/audio/ffmpeg.py` (ffmpeg yoksa `imageio-ffmpeg`). `split`, içe aktarılan dosyayı ~5 dakikalık 16 kHz mono FLAC parçalara böler; kesme noktası ±45 s penceredeki en yakın sessizliğin (`silencedetect` -35 dB, 0,5 s) ortası, son parça kısa kalacaksa öncekine katılır. `normalize` telefondan gelen parçayı FLAC'a çevirir.
+- Sağlayıcılar: `GroqSTT` (httpx, `verbose_json`, `prompt` yok), `GeminiSTT` (`gemini-transcribe-1`, `custom_vocabulary`, kelime zaman damgalarından cümle segmentleri), `FallbackSTT` (Groq geçici hata/kotada Gemini'ye düşer; hatalı istekte düşmez). `GeminiLLM` (Interactions API, şemalı yanıt), `AnthropicLLM` (`output_config.format` json_schema, transkript bloğunda `cache_control`, reddetmede sunucu tarafı yedek model). HTTP durumları ortak sınıflandırılır: 429/503/529 → `RetryLater` (hak düşmez, `retry-after`), 408/5xx → tekrar dene, diğer 4xx → kalıcı.
+- `verify`: kaynak metne atıf satırlarının ±2 segment bağlamı eklendi (`verify.v2`); `rapidfuzz.token_set_ratio > 90` ile tekrar ayıklama (oturum içi ve aynı dersin diğer oturumlarındaki kartlar).
+- 90 dakikayı aşan kayıtta kart ve test, bölüm gruplarıyla (~45 dk'lık) birkaç çağrıda üretilir.
+- `regenerate` işi ve `POST /v1/sessions/{id}/regenerate` (`summary|cards|quiz`, isteğe bağlı talimat; kullanıcının düzenlediği kartlar korunur). Aşamaların sildiği kart, soru ve kavramlar artık tombstone bırakıyor (telefonda eski kayıt kalmasın).
+- Maliyet: `pricing.toml`, `usage_events.cost_usd_estimate`, `MONTHLY_BUDGET_USD` koruması (AI işleri `budget_exceeded` ile bekler, hak düşmez; worker açılışta bekleyenleri hemen dener), `GET /v1/usage`, `python -m app.cli budget`.
+- `scripts/eval_cards.py` (bağlılık, atıf geçerliliği, tekrar, uzunluk, Bloom, işaret ve önemli not karşılama, doğru cevap konumu) ve `tests/test_live.py` (`-m live`).
+
+**Canlı uçtan uca (Docker, Groq + Gemini)**
+- 4 dk örnek: ~1 dk'da `ready`; 56 transkript satırı, 3 bölüm, 3 kavram, 8 kart, 8 soru.
+- 54 dk tam ders (`/import`, tek dosya, 50 MB): 2,5 dk'da `ready`; 11 parça, 808 transkript satırı, 12 kavram, 27 kart, 12 soru.
+
+**Canlı denemenin yakaladığı hatalar**
+- `strict_schema()` JSON Schema'nın `title` anahtarını atarken adı `title` olan alanları da siliyordu; Gemini özet ve bölümlerde başlık döndürmüyor, doğrulama düşüyordu. Birim testi bu hatayı doğrular haldeydi; düzeltildi.
+- Gemini istemcisinde istek zaman aşımı yoktu (takılan çağrı worker'ı süresiz bekletebilirdi); 5 dk eklendi.
+- Doğrulayıcı yalnızca atıf satırlarını gördüğü için konuşma dilinde öznesi önceki cümlede kalan doğru öğeleri `partial` sayıyordu (4 dk örnekte bağlılık %44).
+
+**Test edildi**
+- `uv run ruff check .`, `ruff format --check .`, `pyright`: temiz. `uv run pytest`: 82/82 (4 canlı test varsayılan koşuda seçilmez).
+- `eval_cards.py`, `verify.v1` ile üretilmiş iki canlı pakette: 4 dk bağlılık %43,8; 54 dk %87,2 (1 tekrar çifti; tekrar ayıklama o çalıştırmadan sonra eklendi). Atıf geçerliliği iki pakette de %100; arka yüz medyanı 7–9 kelime; Bloom hatırlama %50–52, anlama %33–38, uygulama %12–15.
+
+**Kaldığım yer (Faz 2 kapanmadı, `faz-2` etiketi yok)**
+- `verify.v2` (bağlam satırları + netleştirilmiş prompt) yazıldı ve birim testi var, ama canlı oranı henüz ölçülmedi. Docker içindeki deneme betiği sonuç vermeden durduruldu (Gemini çağrısı uzun sürdü; o sırada zaman aşımı da yoktu). Önce yapılacak: Docker'ı yeniden derle, iki canlı oturumda (`01a26c41-…` 4 dk, `01a26c50-…` 54 dk) `regenerate cards` veya yeni bir `scripts/live_run.py` koşusu yap, `eval_cards.py --strict` ile bağlılığın %95'e çıkıp çıkmadığına bak.
+- %95'e ulaşmazsa sırayla dene: doğrulamayı `LLM_MODEL_FAST` yerine akıllı modelle yap; aynı kararı iki kez sor, uyuşmazsa `partial`; `cards.v1` prompt'una "her kartın bilgisi atıf yaptığı satırlarda tam olsun, özne dahil" kuralını ekle.
+- Claude canlı testi: `infra/.env`'e `ANTHROPIC_API_KEY` gerekiyor (kabul kriteri iki sağlayıcıyı da istiyor). Sonra `uv run pytest -m live -s`.
+- Kalan kabul kriterleri: işaret ve önemli not karşılama canlıda ölçülmedi (örnek kayıtta işaret yok; `test_live.py` not oturumunda kontrol ediyor). Bütçe aşımı ve doğru cevap konumu dengesi testlerle karşılandı.
+- Gemini fiyatları `pricing.toml`'da 0 (ücretsiz katman varsayımı); ücretli katmana geçilirse girilmeli.
+- Bilinen küçük konu: Anthropic önbelleğe yazma token'ları normal girdi fiyatıyla sayılıyor (gerçekte 1,25×).
+
+**Ortam notları**
+- Docker yığını (`db`, `api`, `worker`) çalışır halde bırakıldı; canlı oturumlar oradaki veritabanında. Test cihazları (`docker-test*`, `live-test*`) iptal edildi.
+- Canlı deneme: `scripts/live_run.py` (token ortamdan okunur, paket `scripts/out/` altına, git dışı).
+- Git Bash'te Docker: `export PATH="/c/Users/USER/AppData/Local/Programs/DockerDesktop/resources/bin:$PATH"`; konteyner yollarında `MSYS_NO_PATHCONV=1`. Konteynerde betik çalıştırırken `-e PYTHONPATH=/app`.
+- uvicorn boştaki bağlantıyı 5 s'de kapatıyor; istemci tam 5 s'de bir yoklarsa "Server disconnected" alır. Mobil istemci GET'leri tekrar denemeli veya 5 s'den kısa aralıkla yoklamalı.
+
 ## Faz 1: Backend çekirdeği (tamam, `faz-1`)
 
 ### 2026-12-13

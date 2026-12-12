@@ -96,6 +96,24 @@ def cmd_run_jobs(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_budget(args: argparse.Namespace) -> int:
+    from app.ai import pricing
+
+    settings = get_settings()
+    with dbmod.session_factory()() as db:
+        spent = pricing.month_spend(db, args.month)
+    start, _ = pricing.month_bounds(args.month)
+    limit = settings.monthly_budget_usd
+    _out(
+        f"{start:%Y-%m}: harcanan ~{spent:.4f} $ / bütçe {limit:.2f} $"
+        if limit > 0
+        else f"{start:%Y-%m}: ~{spent:.4f} $ (sınır yok)"
+    )
+    if limit > 0 and spent >= limit:
+        _out("Bütçe aşıldı: AI işleri bekliyor. MONTHLY_BUDGET_USD'yi artırıp worker'ı yeniden başlat.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # Windows konsolu ve yönlendirilmiş çıktı cp1254 olabilir; QR blok karakterleri ve Türkçe
     # harfler için UTF-8'e geç.
@@ -115,6 +133,9 @@ def main(argv: list[str] | None = None) -> int:
     rv.set_defaults(fn=cmd_revoke)
     sub.add_parser("migrate", help="alembic upgrade head").set_defaults(fn=cmd_migrate)
     sub.add_parser("run-jobs", help="bekleyen işleri bir kez çalıştır").set_defaults(fn=cmd_run_jobs)
+    bd = sub.add_parser("budget", help="bu ayın tahmini maliyeti ve bütçe durumu")
+    bd.add_argument("--month", help="YYYY-MM (varsayılan bu ay)")
+    bd.set_defaults(fn=cmd_budget)
     args = p.parse_args(argv)
     return int(args.fn(args))
 

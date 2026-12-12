@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import storage
+from app.ai.pricing import BUDGET_EXCEEDED
 from app.api.v1.schemas import (
     BoardNoteOut,
     BookmarkOut,
@@ -20,6 +21,7 @@ from app.api.v1.schemas import (
     ImageOut,
     NoteOut,
     QuizItemOut,
+    RegenerateIn,
     SegmentOut,
     SessionOut,
     SessionPackage,
@@ -48,7 +50,7 @@ from app.models import (
     TranscriptSeg,
 )
 from app.worker.orchestrator import advance_session
-from app.worker.queue import requeue_failed
+from app.worker.queue import enqueue, requeue_failed
 
 router = APIRouter(prefix="/sessions", tags=["oturumlar"])
 
@@ -199,13 +201,43 @@ def _status(db: Session, s: StudySession) -> StatusOut:
     for kind in ("consolidate", "cards", "quiz", "verify"):
         stages.append(StageProgress(key=kind, done=int(finished or kind in done_kinds), total=1))
     drafts = db.scalar(select(func.count()).where(Card.session_id == s.id, Card.status == "draft")) or 0
+    error = s.error
+    if error is None and not finished:
+        waiting = db.scalar(
+            select(Job.id).where(Job.session_id == s.id, Job.status == "queued", Job.error == BUDGET_EXCEEDED)
+        )
+        error = BUDGET_EXCEEDED if waiting is not None else None
+    regenerating = sorted(
+        k
+        for k in db.scalars(
+            select(Job.dedupe_key).where(
+                Job.session_id == s.id, Job.kind == "regenerate", Job.status.in_(("queued", "running"))
+            )
+        )
+        if k
+    )
     return StatusOut(
         status=s.status,  # type: ignore[arg-type]
         stages=stages,
+        regenerating=regenerating,
         drafts_available=drafts,
         eta_seconds=None,
-        error=s.error,
+        error=error,
     )
+
+
+@router.post("/{session_id}/regenerate", response_model=StatusOut, status_code=202)
+def regenerate(session_id: uuid.UUID, body: RegenerateIn, db: DbDep, _device: DeviceDep) -> StatusOut:
+    """Özeti, kartları veya testi yeniden üret. Aynı hedef zaten sıradaysa yeni iş eklenmez."""
+    s = get_session_or_404(db, session_id)
+    if s.status not in ("ready", "partial"):
+        raise Problem(409, "session_busy", "Oturum henüz hazır değil", "İşleme bitince tekrar dene.")
+    payload: dict[str, str] = {"target": body.target}
+    if body.instruction and body.instruction.strip():
+        payload["instruction"] = body.instruction.strip()
+    enqueue(db, s.id, "regenerate", dedupe_key=body.target, payload=payload)
+    db.commit()
+    return _status(db, s)
 
 
 @router.get("/{session_id}/status", response_model=StatusOut)

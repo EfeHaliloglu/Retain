@@ -1,0 +1,40 @@
+# Retain maliyet tahmini için fiyatlar (README §5.1, §11). Kodda fiyat yoktur; burası tek kaynaktır.
+# Sağlayıcının güncel fiyat sayfasından güncelle. Birimler ABD doları.
+#   input_per_mtok / output_per_mtok / cache_read_per_mtok: milyon token başına
+#   audio_per_hour: ses saati başına (yazıya dökme)
+# Listede olmayan model 0 $ sayılır ve worker günlüğüne bir kez uyarı yazar.
+# Fiyatlar Aralık 2026 itibarıyladır.
+
+# --- Claude (LLM_PROVIDER=anthropic) ---
+[models."claude-opus-5-5"]
+input_per_mtok = 4.00
+output_per_mtok = 20.00
+cache_read_per_mtok = 0.20
+
+[models."claude-sonnet-5-5"]
+input_per_mtok = 2.00
+output_per_mtok = 10.00
+cache_read_per_mtok = 0.10
+
+[models."claude-haiku-5-5"]
+input_per_mtok = 0.10
+output_per_mtok = 0.50
+cache_read_per_mtok = 0.01
+
+# --- Gemini (LLM_PROVIDER=gemini) ---
+# Ücretsiz katmanda 0. Ücretli katmana geçersen ai.google.dev/pricing'deki değerleri gir.
+[models."gemini-4-hydrogen"]
+input_per_mtok = 0.0
+output_per_mtok = 0.0
+cache_read_per_mtok = 0.0
+
+[models."gemini-transcribe-1"]
+audio_per_hour = 0.0
+
+# --- Groq (STT_PROVIDER=groq) ---
+# Ücretli katman fiyatı; ücretsiz katmanda gerçek tutar 0 olur, tahmin temkinli kalır.
+[models."whisper-large-v3"]
+audio_per_hour = 0.111
+
+[models."whisper-large-v3-turbo"]
+audio_per_hour = 0.04

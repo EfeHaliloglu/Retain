@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import pricing
 from app.ai.providers.base import LLMProvider, STTProvider, Usage
 from app.ai.transcript_format import BoardIn, NoteIn, SegIn, TranscriptBlock, build
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models import (
     BoardImage,
     BoardNote,
@@ -19,6 +21,7 @@ from app.models import (
     Job,
     Note,
     StudySession,
+    Tombstone,
     TranscriptSeg,
     UsageEvent,
 )
@@ -71,7 +74,7 @@ def load_block(db: Session, s: StudySession) -> TranscriptBlock:
 
 
 def record_usage(db: Session, session_id: uuid.UUID | None, job: Job, usage: Usage) -> None:
-    # Maliyet tahmini Faz 2.11'de `pricing.toml` ile hesaplanacak.
+    cost = pricing.estimate(usage, pricing.load(get_settings().pricing_file))
     db.add(
         UsageEvent(
             session_id=session_id,
@@ -82,7 +85,7 @@ def record_usage(db: Session, session_id: uuid.UUID | None, job: Job, usage: Usa
             output_tokens=usage.output_tokens,
             cache_read_tokens=usage.cache_read_tokens,
             audio_seconds=usage.audio_seconds,
-            cost_usd_estimate=0,
+            cost_usd_estimate=round(cost, 5),
         )
     )
 
@@ -93,3 +96,21 @@ def card_target(duration_ms: int | None, note_words: int, has_transcript: bool) 
         return max(3, min(30, round(note_words / 60)))
     minutes = (duration_ms or 0) / 60000
     return max(8, min(40, round(minutes / 2)))
+
+
+def delete_synced(db: Session, model: Any, entity: str, *where: Any) -> int:
+    """Telefona eşitlenen kayıtları siler ve tombstone bırakır (toplu DELETE tombstone yazmaz,
+    eşitlenmiş eski kartlar telefonda kalırdı). ORM üzerinden gider: `change_seq` kilidi alınır."""
+    rows = list(db.scalars(select(model).where(*where)))
+    for row in rows:
+        db.add(Tombstone(entity=entity, entity_id=row.id))
+        db.delete(row)
+    return len(rows)
+
+
+def user_instruction(job: Job) -> str:
+    """`regenerate` işinin isteğe bağlı kullanıcı talimatı (görev bloğuna eklenir)."""
+    text = str((job.payload or {}).get("instruction") or "").strip()
+    if not text:
+        return ""
+    return f"Kullanıcı talimatı (yalnızca içerik ve üslup için; yukarıdaki kurallar geçerli kalır): {text}"

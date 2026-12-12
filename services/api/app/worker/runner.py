@@ -21,13 +21,14 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app import db as dbmod
+from app.ai import pricing
 from app.ai.providers import get_llm, get_stt
 from app.ai.providers.base import RetryLater
 from app.config import get_settings
 from app.models import Job
 from app.worker import queue
 from app.worker.orchestrator import advance_session
-from app.worker.stages import audio, generate, verify
+from app.worker.stages import audio, generate, regenerate, verify
 from app.worker.stages.common import StageContext, StageError
 
 log = logging.getLogger("retain.worker")
@@ -44,7 +45,13 @@ STAGES: dict[str, Stage] = {
     "quiz": generate.quiz,
     "verify": verify.verify,
     "finalize": verify.finalize,
+    "regenerate": regenerate.regenerate,
 }
+
+
+# Sağlayıcı çağıran (ücretli olabilecek) işler; bütçe aşılınca bunlar bekletilir.
+AI_KINDS = frozenset({"transcribe", "board", "consolidate", "cards", "quiz", "verify", "regenerate"})
+BUDGET_RECHECK_SECONDS = 600
 
 
 def default_context(worker_id: str = "worker") -> StageContext:
@@ -56,6 +63,11 @@ def run_one(db: Session, ctx: StageContext) -> Job | None:
     job = queue.claim(db, ctx.worker_id)
     if job is None:
         return None
+    if job.kind in AI_KINDS and pricing.over_budget(db, ctx.settings.monthly_budget_usd):
+        # İş kaybolmaz: deneme hakkı geri verilir, bütçe artınca veya ay dönünce devam eder.
+        queue.postpone(db, job, BUDGET_RECHECK_SECONDS, pricing.BUDGET_EXCEEDED)
+        log.warning("aylık bütçe aşıldı (%.2f $); %s bekletiliyor", ctx.settings.monthly_budget_usd, job.kind)
+        return job
     stage = STAGES.get(job.kind)
     try:
         if stage is None:
@@ -123,6 +135,23 @@ def _loop(worker_id: str, stop: threading.Event) -> None:
             stop.wait(5)
 
 
+def _resume_budget_waits() -> None:
+    """Bütçe artırılıp worker yeniden başlatıldığında bekleyen işler 10 dakika beklemesin."""
+    try:
+        with dbmod.session_factory()() as db:
+            res = db.execute(
+                update(Job)
+                .where(Job.status == "queued", Job.error == pricing.BUDGET_EXCEEDED)
+                .values(run_after=queue.now())
+            )
+            db.commit()
+            n = res.rowcount or 0  # type: ignore[attr-defined]
+        if n:
+            log.info("bütçe nedeniyle bekleyen %d iş yeniden denenecek", n)
+    except Exception:
+        log.exception("bütçe bekleyen işler kontrol edilemedi")
+
+
 def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -136,6 +165,7 @@ def main() -> None:
     ]
     for t in threads:
         t.start()
+    _resume_budget_waits()
     log.info("worker başladı: %d iş parçacığı", len(threads))
     while not stop.is_set():
         stop.wait(1)

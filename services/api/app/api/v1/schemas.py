@@ -152,9 +152,37 @@ class StageProgress(BaseModel):
     total: int
 
 
+class UsageLine(BaseModel):
+    provider: str
+    model: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    audio_seconds: float
+    cost_usd: float
+
+
+class UsageOut(BaseModel):
+    month: str
+    budget_usd: float | None  # None: sınır yok
+    spent_usd: float
+    remaining_usd: float | None
+    budget_exceeded: bool
+    jobs_waiting_for_budget: int
+    sessions: int
+    by_model: list[UsageLine]
+
+
+class RegenerateIn(BaseModel):
+    target: Literal["summary", "cards", "quiz"]
+    instruction: str | None = Field(default=None, max_length=500)
+
+
 class StatusOut(BaseModel):
     status: SessionStatus
     stages: list[StageProgress]
+    regenerating: list[str] = []  # sürmekte olan yeniden üretim hedefleri
     drafts_available: int
     eta_seconds: int | None
     error: str | None

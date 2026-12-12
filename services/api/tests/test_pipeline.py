@@ -279,3 +279,59 @@ def test_delete_session_removes_files(client: TestClient, auth: dict[str, str]) 
     assert not folder.exists()
     assert client.get(f"/v1/sessions/{sid}", headers=auth).status_code == 404
     assert client.delete(f"/v1/sessions/{sid}", headers=auth).status_code == 204  # idempotent
+
+
+def _live_cards(db: Session, sid: str) -> list[Any]:
+    from app.models import Card
+
+    db.expire_all()
+    return list(db.scalars(select(Card).where(Card.session_id == uuid.UUID(sid), Card.status != "deleted")))
+
+
+def test_long_session_uses_chapter_groups_and_dedupes(
+    client: TestClient, auth: dict[str, str], db: Session, run_jobs: Any, llm: Any
+) -> None:
+    sid = new_session(client, auth)
+    for seq in range(2):
+        assert upload_segment(client, auth, sid, seq, duration_ms=50 * 60_000).status_code == 201
+    client.post(
+        f"/v1/sessions/{sid}/finalize",
+        headers=auth,
+        json={"expected_segments": 2, "duration_ms": 100 * 60_000},
+    )
+    run_jobs()
+    names = [name for name, _ in llm.calls]
+    assert names.count("CardsOutput") == 2 and names.count("QuizOutput") == 2  # 2 bölüm grubu
+    # Sahte model her grupta aynı kartları döndürür: ikinci grubun kartları tekrar olarak ayıklanır.
+    assert len(_live_cards(db, sid)) == 3
+    s = db.get(StudySession, uuid.UUID(sid))
+    assert s is not None and s.status == "ready"
+    assert s.stats["verify"]["duplicates"] == 6  # 3 kart + 3 soru
+
+
+def test_cards_already_in_course_are_not_repeated(
+    client: TestClient, auth: dict[str, str], db: Session, run_jobs: Any
+) -> None:
+    cid = str(uuid7())
+    client.post("/v1/courses", headers=auth, json={"id": cid, "title": "Fizik 1"})
+    sids = []
+    for _ in range(2):
+        sid = new_session(client, auth, course_id=cid)
+        upload_segment(client, auth, sid, 0)
+        client.post(f"/v1/sessions/{sid}/finalize", headers=auth, json={"expected_segments": 1})
+        run_jobs()
+        sids.append(sid)
+    assert len(_live_cards(db, sids[0])) == 3
+    assert _live_cards(db, sids[1]) == []  # aynı ders, aynı kartlar → yeniden eklenmez
+
+
+def test_normalize_for_dedupe() -> None:
+    from rapidfuzz import fuzz
+
+    from app.worker.stages.verify import normalize
+
+    assert normalize("Kütlenin SI birimi {{c1::kilogram::birim}}dır!") == "kütlenin si birimi kilogramdır"
+    a = normalize("Newton'un ikinci yasası nedir? F = m·a")
+    b = normalize("Newton’un ikinci yasası nedir?  F=m·a")
+    assert fuzz.token_set_ratio(a, b) > 90
+    assert fuzz.token_set_ratio(normalize("Kütle nedir? Madde miktarı"), normalize("Zaman nedir? Süre")) < 90

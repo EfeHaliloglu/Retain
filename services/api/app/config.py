@@ -49,12 +49,13 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_stt_model: str = "whisper-large-v3"
 
-    # Ses araçları: Faz 2'de ffmpeg; o zamana kadar dosyalar olduğu gibi geçer.
-    audio_backend: Literal["ffmpeg", "passthrough"] = "passthrough"
+    # Ses araçları. `passthrough` yalnızca testler içindir: dosyalar dönüştürülmeden geçer.
+    audio_backend: Literal["ffmpeg", "passthrough"] = "ffmpeg"
 
     # Sınırlar ve maliyet
     max_session_minutes: int = 240
-    monthly_budget_usd: float = 10.0
+    monthly_budget_usd: float = 10.0  # 0: sınır yok
+    pricing_file: Path = _HERE.parents[1] / "pricing.toml"
     worker_concurrency: int = 2
     worker_poll_seconds: float = 1.0
     job_lock_timeout_minutes: int = 10

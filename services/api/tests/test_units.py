@@ -39,7 +39,8 @@ def test_strict_schema_is_closed_and_ref_free(model) -> None:  # type: ignore[no
 
     def check(n):  # type: ignore[no-untyped-def]
         if isinstance(n, dict):
-            assert "$ref" not in n and "$defs" not in n and "title" not in n
+            assert "$ref" not in n and "$defs" not in n
+            assert not isinstance(n.get("title"), str)  # meta başlık atılır; `title` alanı kalır
             if n.get("type") == "object":
                 assert n["additionalProperties"] is False
                 assert set(n["required"]) == set(n["properties"])
@@ -52,6 +53,13 @@ def test_strict_schema_matches_readme_cards_example() -> None:
     assert card["concept_term"] == {"type": ["string", "null"]}
     assert card["type"] == {"type": "string", "enum": ["basic", "cloze", "reverse"]}
     assert card["source_ids"] == {"type": "array", "items": {"type": "string"}}
+
+
+def test_strict_schema_keeps_fields_named_like_keywords() -> None:
+    props = strict_schema(ConsolidateOutput)["properties"]
+    assert props["title"] == {"type": "string"} and "title" in strict_schema(ConsolidateOutput)["required"]
+    chapter = props["chapters"]["items"]
+    assert "title" in chapter["properties"] and "title" in chapter["required"]
 
 
 def test_strict_schema_nullable_object() -> None:
@@ -123,3 +131,17 @@ def test_shuffle_options_balances_positions() -> None:
         assert opts[idx] == "doğru"
         positions[idx] += 1
     assert min(positions) > 60  # her konum ~100
+
+
+def test_verify_source_text_includes_context() -> None:
+    from app.worker.stages.verify import _source_text
+
+    block = "\n".join(
+        ["<tahta>", "[b01] F = m a", "</tahta>", "<dokum>"]
+        + [f"[s{i:03d} 00:00:{i:02d}] cümle {i}" for i in range(10)]
+        + ["</dokum>"]
+    )
+    out = _source_text(block, ["s005", "b01"]).splitlines()
+    assert out[0] == ">> [b01] F = m a"
+    assert [line[:3] for line in out[1:]] == ["   ", "   ", ">> ", "   ", "   "]
+    assert out[3].endswith("cümle 5") and out[1].endswith("cümle 3") and out[5].endswith("cümle 7")

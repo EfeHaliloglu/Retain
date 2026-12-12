@@ -5,26 +5,100 @@ Doğrulama iki katmanlı:
    hiç geçerli kaynağı kalmayan öğe `deleted` olur.
 2. Hızlı model: her öğe yalnızca kendi kaynak metniyle karşılaştırılır. `unsupported` silinir,
    `partial` `needs_review` olur.
-Tekrar ayıklama (`rapidfuzz`) Faz 2.8'de eklenir.
+3. Tekrar ayıklama: normalize metinde `rapidfuzz.token_set_ratio > 90` olan öğelerden yalnızca
+   iyisi kalır (önce `supported`, sonra üretim sırası). Kartlar aynı dersin diğer oturumlarındaki
+   kartlarla da karşılaştırılır; orada zaten olan kart yeniden eklenmez.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
+from rapidfuzz import fuzz
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import storage
 from app.ai.prompts import load_prompt
 from app.ai.schemas import VerifyOutput
-from app.models import AudioSegment, Card, Job, QuizItem
+from app.models import AudioSegment, Card, Job, QuizItem, StudySession
 from app.worker.stages.common import StageContext, get_session, load_block, record_usage
+
+CONTEXT_SEGMENTS = 2  # atıf yapılan her segmentin önünden ve arkasından bağlam satırı
+
+
+def _line_id(line: str) -> str | None:
+    if not line.startswith("["):
+        return None
+    end = min((i for i in (line.find(" "), line.find("]")) if i > 0), default=-1)
+    return line[1:end] if end > 1 else None
 
 
 def _source_text(block_text: str, ids: list[str]) -> str:
-    wanted = tuple(f"[{i} " for i in ids) + tuple(f"[{i}]" for i in ids)
-    return "\n".join(line for line in block_text.splitlines() if line.startswith(wanted))
+    """Atıf yapılan satırlar `>>` ile; transkript satırlarının çevresi (±2 segment) bağlam olarak.
+    Konuşma dilinde özne çoğu zaman bir iki cümle önce geçer ("O bir silindirdir"); bağlam
+    olmadan doğrulayıcı doğru öğeleri `partial` sayıyor."""
+    wanted = set(ids)
+    lines = block_text.splitlines()
+    seg_lines = [(i, lid) for i, line in enumerate(lines) if (lid := _line_id(line)) and lid.startswith("s")]
+    pos = {lid: k for k, (_, lid) in enumerate(seg_lines)}
+    show: set[int] = set()
+    for i, line in enumerate(lines):
+        if _line_id(line) in wanted:
+            show.add(i)
+    for sid in wanted & pos.keys():
+        k = pos[sid]
+        for j in range(max(0, k - CONTEXT_SEGMENTS), min(len(seg_lines), k + CONTEXT_SEGMENTS + 1)):
+            show.add(seg_lines[j][0])
+    return "\n".join((">> " if _line_id(lines[i]) in wanted else "   ") + lines[i] for i in sorted(show))
+
+
+DUPLICATE_THRESHOLD = 90
+_CLOZE = re.compile(r"\{\{c\d+::(.*?)(?:::[^}]*)?\}\}")
+_NON_WORD = re.compile(r"[^\w]+")
+
+
+def normalize(text: str) -> str:
+    return _NON_WORD.sub(" ", _CLOZE.sub(r"\1", text).casefold()).strip()
+
+
+def _card_text(c: Card) -> str:
+    return normalize(f"{c.front} {c.back}")
+
+
+def _quiz_text(q: QuizItem) -> str:
+    return normalize(f"{q.prompt} {_quiz_answer(q)}")
+
+
+def _dedupe(rows: list[Card] | list[QuizItem], existing: list[str]) -> int:
+    """Kalan öğeler arasında tekrarları siler; silinen sayısını döndürür. `rows` üretim sırasında."""
+    kept = list(existing)
+    removed = 0
+    alive = [r for r in rows if r.status != "deleted"]
+    for row in sorted(alive, key=lambda r: r.status != "active"):  # kararlı: önce supported
+        text = _card_text(row) if isinstance(row, Card) else _quiz_text(row)
+        if any(fuzz.token_set_ratio(text, k) > DUPLICATE_THRESHOLD for k in kept):
+            row.status = "deleted"
+            removed += 1
+        else:
+            kept.append(text)
+    return removed
+
+
+def _course_card_texts(db: Session, s: StudySession) -> list[str]:
+    if s.course_id is None:
+        return []
+    rows = db.scalars(
+        select(Card)
+        .join(StudySession, StudySession.id == Card.session_id)
+        .where(
+            StudySession.course_id == s.course_id,
+            Card.session_id != s.id,
+            Card.status.in_(("active", "needs_review")),
+        )
+    )
+    return [_card_text(c) for c in rows]
 
 
 def verify(db: Session, job: Job, ctx: StageContext) -> None:
@@ -33,10 +107,20 @@ def verify(db: Session, job: Job, ctx: StageContext) -> None:
     valid = block.ids
 
     items: dict[str, Card | QuizItem] = {}
-    cards = db.scalars(
-        select(Card).where(Card.session_id == s.id, Card.origin == "ai", Card.status == "active")
+    cards = list(
+        db.scalars(
+            select(Card)
+            .where(Card.session_id == s.id, Card.origin == "ai", Card.status == "active")
+            .order_by(Card.created_at, Card.id)
+        )
     )
-    quiz = db.scalars(select(QuizItem).where(QuizItem.session_id == s.id, QuizItem.status == "active"))
+    quiz = list(
+        db.scalars(
+            select(QuizItem)
+            .where(QuizItem.session_id == s.id, QuizItem.status == "active")
+            .order_by(QuizItem.created_at, QuizItem.id)
+        )
+    )
     dropped = 0
     for prefix, rows in (("c", cards), ("q", quiz)):
         for n, row in enumerate(rows):
@@ -62,7 +146,7 @@ def verify(db: Session, job: Job, ctx: StageContext) -> None:
                 f'<oge id="{key}">\n{body}\nKaynak:\n{_source_text(block.text, list(row.source_ids))}\n</oge>'
             )
         res = ctx.llm.generate(
-            system=load_prompt("verify.v1"),
+            system=load_prompt("verify.v2"),
             blocks=["\n".join(parts)],
             schema=VerifyOutput,
             model=ctx.settings.llm_model_fast,
@@ -70,7 +154,6 @@ def verify(db: Session, job: Job, ctx: StageContext) -> None:
         verdicts = {v.item_id: v.verdict for v in res.output.verdicts}
         record_usage(db, s.id, job, res.usage)
 
-    supported = 0
     for key, row in items.items():
         v = verdicts.get(key, "partial")  # karar gelmeyen öğe kontrol edilmeli
         if v == "unsupported":
@@ -78,17 +161,21 @@ def verify(db: Session, job: Job, ctx: StageContext) -> None:
             dropped += 1
         elif v == "partial":
             row.status = "needs_review"
-        else:
-            supported += 1
     total = len(items) + dropped
+    supported = sum(1 for r in items.values() if r.status == "active")
+    needs_review = sum(1 for r in items.values() if r.status == "needs_review")
+    # Tekrar oranı kaynağa bağlılığı etkilemez: oran tekrarlar ayıklanmadan hesaplanır.
+    grounded = round(supported / total, 3) if total else None
+    duplicates = _dedupe(cards, _course_card_texts(db, s)) + _dedupe(quiz, [])
     s.stats = {
         **(s.stats or {}),
         "verify": {
             "items": total,
             "supported": supported,
-            "needs_review": len(items) - supported,
+            "needs_review": needs_review,
             "dropped": dropped,
-            "grounded_ratio": round(supported / total, 3) if total else None,
+            "duplicates": duplicates,
+            "grounded_ratio": grounded,
         },
     }
     db.commit()

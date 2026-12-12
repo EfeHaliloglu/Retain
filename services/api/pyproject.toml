@@ -5,12 +5,16 @@ description = "Retain sunucusu: eşleştirme, yükleme, iş kuyruğu ve AI hatt�
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14",
+  "anthropic>=2.20.0",
   "fastapi>=0.115",
+  "google-genai>=3.8",
+  "httpx>=0.28",
   "pillow>=11",
   "psycopg[binary]>=3.2",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "python-multipart>=0.0.18",
+  "rapidfuzz>=3.10",
   "segno>=1.6",
   "sqlalchemy>=2.0.36",
   "uvicorn[standard]>=0.32",
@@ -19,6 +23,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "httpx>=0.28",
+  "imageio-ffmpeg>=0.8.2",
   "pgserver>=0.1.4",
   "pyright>=1.1.390",
   "pytest>=8.3",

@@ -154,7 +154,12 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
                     merged["enum"] = [*merged["enum"], None]
                 return merged
             return {"anyOf": variants}
-        out = {k: walk(v) for k, v in node.items() if k not in _DROP_KEYS}
+        # `properties` içindeki anahtarlar alan adıdır (ör. `title`), şema anahtar kelimesi değil.
+        out = {
+            k: ({name: walk(sub) for name, sub in v.items()} if k == "properties" else walk(v))
+            for k, v in node.items()
+            if k not in _DROP_KEYS
+        }
         if "const" in out:
             out["enum"] = [out.pop("const")]
         if out.get("type") == "object":
