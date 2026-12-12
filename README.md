@@ -101,7 +101,7 @@ Dersi ya da toplantıyı kaydet, tahtayı çek, aklına geleni not al; Retain bu
 | S6 | Günlük tekrar hatırlatması (yerel bildirim). |
 | S7 | Maliyet sayacı: oturum başına ve aylık AI harcaması. |
 | S8 | Çift dilli kartlar (İngilizce terim ve Türkçe açıklama; İngilizce eğitim veren bölümler için). |
-| S9 | Ders sözlüğü: dersin önceki terimleri, yazıya dökme modeline ipucu olarak verilir. |
+| S9 | Ders sözlüğü: dersin önceki terimleri özet/kart prompt'larına bağlam olarak ve Gemini Transcribe'a `custom_vocabulary` olarak verilir. **Whisper'ın `prompt` parametresine verilmez** (ipucu metni dökümün içine sızıyor, ADR-002). |
 | S10 | **Ders programı:** Haftalık ders saatleri bir kez girilir; Kayıt ekranında o saatteki ders kendiliğinden seçili gelir. İsteğe bağlı olarak ders başlarken "Kaydı başlat" bildirimi gelir. |
 | S11 | **Derse sor:** Bir oturuma ya da bütün derse soru sorulur ("Hoca amortize analiz için hangi örneği verdi?"). Cevap yalnızca transkript, tahta ve notlardan gelir; her cümle kaynağa bağlıdır ve "Kaynağı dinle" ile açılır. |
 | S12 | Tekrar geçmişinin yedeği: `card_state` ve `review_logs` sunucuya yedeklenir; telefon değişince ya da APK yeniden kurulunca geri yüklenir. |
@@ -489,10 +489,11 @@ Güncel model kimliklerini https://docs.claude.com ve https://ai.google.dev adre
 
 **Yazıya dökme sağlayıcıları** (`STTProvider` arayüzü: `transcribe(path, lang, prompt) -> list[Segment]`):
 
-- `groq` (tek gerçek sağlayıcı): OpenAI uyumlu uç nokta (`base_url="https://api.groq.com/openai/v1"`), `response_format="verbose_json"` ile segment zaman damgaları gelir. Türkçe teknik terimlerde hata oranı daha düşük olduğu için varsayılan `whisper-large-v3`. Daha ucuz ve hızlı seçenek `whisper-large-v3-turbo`; seçim Faz 0'daki keşifte kullanıcının örnek kaydıyla yapılır (ADR-002). Groq her istek için en az 10 saniye ücretlendirir; 5 dakikalık segmentlerde bu önemsizdir.
+- `groq` (varsayılan, ADR-002): OpenAI uyumlu uç nokta (`base_url="https://api.groq.com/openai/v1"`), `response_format="verbose_json"` ile segment zaman damgaları gelir. Türkçe teknik terimlerde hata oranı daha düşük olduğu için varsayılan `whisper-large-v3`. Daha ucuz ve hızlı seçenek `whisper-large-v3-turbo`. Faz 0 ölçümü: 54 dakikalık ders 14 saniyede. **`prompt` parametresi kullanılmaz**; terim ipucu dökümün içine sızıp konuşmanın ~%22'sini kaybettirdi (ADR-002). Groq her istek için en az 10 saniye ücretlendirir; 5 dakikalık segmentlerde bu önemsizdir.
 - `fake`: testler için, `tests/fixtures/` altındaki kayıtlı yanıtları döndürür.
+- `gemini` (`gemini-transcribe-1`, `v1beta`): kelime düzeyinde zaman damgası ve en fazla 1 000 terimlik `custom_vocabulary`. Faz 0'da en doğru metni verdi ama 60 kat yavaştı ve uzun dosyada 503 döndü; bu yüzden `STT_PROVIDER=gemini` ile seçilebilen ikinci sağlayıcı ve Groq başarısız olursa yedektir.
 - OpenAI ve yerel `faster-whisper` sağlayıcıları tek kullanıcılı bir araç için bakım yükünü katlar; şimdilik yazılmaz. Arayüz bunları sonradan eklemeye hazırdır (§16). Hangi sağlayıcı eklenirse eklensin zaman damgası vermek zorundadır; zaman damgası yoksa "kaynağı dinle" bozulur.
-- Bilinen dil `language` parametresiyle gönderilir. `prompt` parametresine ders adı ve ders sözlüğünden en fazla 40 terim verilir (S9).
+- Bilinen dil `language` (Groq) veya `language_codes` (Gemini) ile gönderilir. Ders sözlüğü (S9) yalnızca Gemini'nin `custom_vocabulary` alanına gider.
 
 **Claude çağrıları (`anthropic`):**
 - Yapılandırılmış çıktı: `output_config.format` alanında `{"type": "json_schema", "schema": ...}`. Şemadaki her nesnede `additionalProperties: false` zorunludur. Desteklenmeyen JSON Schema kısıtlarını dokümandaki "JSON schema limitations" bölümünden kontrol et. Yanıt geldikten sonra **aynı Pydantic modeliyle yeniden doğrula.**
@@ -1305,16 +1306,16 @@ STORAGE_DIR=/data/storage
 AUDIO_RETENTION_DAYS=7              # 0 = işlem bitince sunucudaki sesi sil
 
 # Dil modeli
-LLM_PROVIDER=anthropic              # anthropic | gemini | fake (ADR-003)
+LLM_PROVIDER=gemini                 # gemini | anthropic | fake (ADR-003)
 ANTHROPIC_API_KEY=
 GEMINI_API_KEY=
-LLM_MODEL_SMART=claude-sonnet-5-5   # gemini için AI Studio'daki model adı
-LLM_MODEL_FAST=claude-haiku-5-5
-LLM_MODEL_VISION=claude-sonnet-5-5
+LLM_MODEL_SMART=gemini-4-hydrogen   # anthropic için: claude-sonnet-5-5
+LLM_MODEL_FAST=gemini-4-hydrogen    # anthropic için: claude-haiku-5-5
+LLM_MODEL_VISION=gemini-4-hydrogen  # anthropic için: claude-sonnet-5-5
 LLM_LONG_CONTEXT_TOKENS=150000      # aşılırsa uyarıyla işlenir (§5.12)
 
 # Yazıya dökme
-STT_PROVIDER=groq                   # groq | fake (testler)
+STT_PROVIDER=groq                   # groq | gemini | fake (testler); ADR-002
 GROQ_API_KEY=
 GROQ_STT_MODEL=whisper-large-v3     # daha ucuz/hızlı: whisper-large-v3-turbo (ADR-002)
 

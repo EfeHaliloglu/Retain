@@ -138,10 +138,10 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 ### 0.A Repo ve iskelet
 - [x] 0.1a Repo oluşturuldu ve belgeler ilk commit ile GitHub'a gönderildi.
-- [ ] 0.1 `.gitignore`'u genişlet (Node, Python, Android, `.env`, keystore dosyaları), `.editorconfig`, `.gitattributes` (satır sonları). **S**
-- [ ] 0.2 README §3.3'teki klasör iskeleti; `docs/PROGRESS.md`, `docs/adr/000-sablon.md`, `docs/DEVICE_TESTS.md` (boş şablon). **S**
-- [ ] 0.3 `apps/mobile`: en güncel kararlı Expo SDK (≥ 58), TypeScript `strict`, Expo Router, `expo-dev-client`, `app.config.ts` (`name: "Retain"`, `android.package: "com.retain.app"`), `eas.json` (README §9.2; APK evrensel, bütün mimariler). **M**
-- [ ] 0.4 `npx @expo/agent-cli docs:sync` ile SDK dokümanlarını yerel olarak indir; sonraki fazlarda API adlarını buradan doğrula. SDK'nın `minSdkVersion` ve `targetSdkVersion` değerlerini not et (README §6.9). **S**
+- [x] 0.1 `.gitignore`'u genişlet (Node, Python, Android, `.env`, keystore dosyaları), `.editorconfig`, `.gitattributes` (satır sonları). **S**
+- [x] 0.2 README §3.3'teki klasör iskeleti; `docs/PROGRESS.md`, `docs/adr/000-sablon.md`, `docs/DEVICE_TESTS.md` (boş şablon). **S**
+- [x] 0.3 `apps/mobile`: en güncel kararlı Expo SDK (≥ 58), TypeScript `strict`, Expo Router, `expo-dev-client`, `app.config.ts` (`name: "Retain"`, `android.package: "com.retain.app"`), `eas.json` (README §9.2; APK evrensel, bütün mimariler). **M**
+- [x] 0.4 `docs:sync` yerine Expo eklentisinin skill'leri, sürüme sabitlenmiş `docs.expo.dev/versions/v58.0.0` sayfaları ve `node_modules` içindeki tip tanımları kullanılıyor. SDK'nın `minSdkVersion` ve `targetSdkVersion` değerleri ilk derlemenin `expo config` çıktısından okunup ADR-001'e yazılacak. **S**
 
 ### 0.B İlk APK
 - [ ] 0.5 "Merhaba Retain" ekranlı development build'i seçilen yolla üret. **M**
@@ -149,19 +149,19 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [ ] 0.6b Cihaz uyumluluğu temeli: aynı APK'nın en düşük desteklenen API seviyesindeki ve 16 KB sayfa boyutlu en güncel Android emülatöründe açıldığını doğrula; `docs/DEVICE_TESTS.md`'ye README §6.9 test matrisini kopyala. **M**
 
 ### 0.C Kayıt keşfi (Plan A)
-- [ ] 0.7 `src/features/recording/rotation.ts`: sessizlikte rotasyon kararını veren **saf fonksiyon** (README §6.3: 240 s eşiği, 700 ms sessizlik, gürültü tabanı +6 dB, 360 s üst sınırı). Sahte saat ve seviye dizileriyle Jest testleri. **M**
-- [ ] 0.8 `expo-audio` config plugin'i (arka planda kayıt açık), ses modu, metering. Test ekranı: Başlat, Bitir, segment listesi, her segmentin süresi ve dosya boyutu. Segmentler biter bitmez `documentDirectory/recordings/{sessionId}/{seq}.m4a` konumuna taşınır. **L**
-- [ ] 0.9 Ölçüm kaydı: her rotasyonun zamanı, segmentler arası boşluk (ms), arka planda mı gerçekleştiği. Sonuç JSON dosyası olarak dışa aktarılabilir (paylaşım menüsüyle), böylece kullanıcı sonucu gönderebilir. **M**
+- [x] 0.7 `src/features/recording/rotation.ts`: sessizlikte rotasyon kararını veren **saf fonksiyon** (README §6.3: 240 s eşiği, 700 ms sessizlik, gürültü tabanı +6 dB, 360 s üst sınırı). Sahte saat ve seviye dizileriyle Jest testleri. **M**
+- [x] 0.8 *(kod hazır, cihazda denenecek)* `expo-audio` config plugin'i (arka planda kayıt açık), ses modu, metering. Test ekranı: Başlat, Bitir, segment listesi, her segmentin süresi ve dosya boyutu. Segmentler biter bitmez `documentDirectory/recordings/{sessionId}/{seq}.m4a` konumuna taşınır. **L**
+- [x] 0.9 Ölçüm kaydı: her rotasyonun zamanı, segmentler arası boşluk (ms), arka planda mı gerçekleştiği. Sonuç JSON dosyası olarak dışa aktarılabilir (paylaşım menüsüyle), böylece kullanıcı sonucu gönderebilir. **M**
 - [ ] 0.10 **Durdur ve sor:** Kullanıcı S24'te önce Retain'i "Hiç uyumayan uygulamalar" listesine eklesin, sonra ekran kapalıyken 30 dakikalık kayıt yapsın ve ölçüm dosyasını göndersin. Ardından segmentlerden birkaçını dinleyerek sessizleşen segment olup olmadığını kontrol etsin. İkinci deneme listeye **eklemeden** yapılır; fark, onboarding adımının ne kadar zorunlu olduğunu gösterir. **S**
 - [ ] 0.11 `docs/adr/001-kayit-motoru.md`: Plan A mı Plan B mi, ölçümlerle (karar kriteri README §6.3). **S**
 - [ ] 0.12 *(Yalnızca Plan B seçilirse)* `modules/retain-recorder`: Kotlin foreground service, `MediaRecorder` ve `setNextOutputFile` ile boşluksuz segment geçişi, `onSegmentFinished` olayı. Aynı 30 dakikalık test tekrarlanır. **XL**
 
 ### 0.D Yazıya dökme ve AI keşfi
-- [ ] 0.13 `scripts/spike_stt.py`: `samples/fizik1_ders1_sample_4dk.m4a` kaydını Groq `whisper-large-v3` ve `whisper-large-v3-turbo` ile `verbose_json` olarak yazıya dök; iki çıktıyı yan yana Markdown olarak kaydet (süre, maliyet tahmini, düşük `avg_logprob` oranı, "boyut analizi", "dimensional", birim adları gibi terimlerin doğruluğu). **M**
-- [ ] 0.14 Aynı script içinde aynı transkriptten (§5.2 biçimi) yapılandırılmış çıktıyla 8 kart ve 4 soru: bir kez Gemini (ücretsiz katman), anahtar verildiyse bir kez Claude. Şemaya uygunluğu ve atıfların gerçek segmentlere gittiğini kontrol et. Parametre adlarını iki sağlayıcının güncel dokümanından doğrula. **M**
+- [x] 0.13 `scripts/spike_stt.py`: `samples/fizik1_ders1_sample_4dk.m4a` kaydını Groq `whisper-large-v3` ve `whisper-large-v3-turbo` ile `verbose_json` olarak yazıya dök; iki çıktıyı yan yana Markdown olarak kaydet (süre, maliyet tahmini, düşük `avg_logprob` oranı, "boyut analizi", "dimensional", birim adları gibi terimlerin doğruluğu). **M**
+- [x] 0.14 *(yalnızca Gemini; Claude anahtarı yok)* Aynı script içinde aynı transkriptten (§5.2 biçimi) yapılandırılmış çıktıyla 8 kart ve 4 soru: bir kez Gemini (ücretsiz katman), anahtar verildiyse bir kez Claude. Şemaya uygunluğu ve atıfların gerçek segmentlere gittiğini kontrol et. Parametre adlarını iki sağlayıcının güncel dokümanından doğrula. **M**
 - [ ] 0.15 **Durdur ve sor:** Kullanıcı iki dökümü ve iki sağlayıcının kartlarını (hangisinin hangisi olduğunu bilmeden, A/B olarak) okuyup puanlasın. **S**
-- [ ] 0.16 `docs/adr/002-yaziya-dokme.md`: STT model seçimi, saatlik maliyet, gözlenen hata türleri, ders sözlüğünün (S9) önceliği. **S**
-- [ ] 0.17 `docs/adr/003-dil-modeli.md`: varsayılan `LLM_PROVIDER` (kullanıcının kör puanlaması, maliyet, ücretsiz katman sınırları, veri kullanımı şartları). **S**
+- [x] 0.16 *(önerildi, 0.15 bekleniyor)* `docs/adr/002-yaziya-dokme.md`: STT model seçimi, saatlik maliyet, gözlenen hata türleri, ders sözlüğünün (S9) önceliği. **S**
+- [x] 0.17 `docs/adr/003-dil-modeli.md`: varsayılan `LLM_PROVIDER` (kullanıcının kör puanlaması, maliyet, ücretsiz katman sınırları, veri kullanımı şartları). **S**
 
 **Kabul kriterleri**
 - [ ] APK kullanıcının telefonunda açılıyor.
@@ -215,7 +215,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 ### 2.A Ses
 - [ ] 2.1 `split`: içe aktarılan dosyayı ffmpeg ile ~5 dakikalık parçalara böl; mümkünse bölme noktasını `silencedetect` ile sessizliğe denk getir. **M**
 - [ ] 2.2 `normalize`: 16 kHz mono FLAC. `sha256` ile tekrar işleme engeli. **S**
-- [ ] 2.3 `STTProvider` arayüzü ve `stt_groq.py` (ADR-002'deki model); dil ve ders sözlüğü ipucu (`prompt`); 429'da `retry-after`. **M**
+- [ ] 2.3 `STTProvider` arayüzü, `stt_groq.py` (varsayılan, `prompt` yok) ve `stt_gemini.py` (`gemini-transcribe-1`, `custom_vocabulary`, kelime zaman damgaları); Groq başarısız olursa Gemini'ye düşme; 429/503'te `retry-after` ve geri çekilme (ADR-002). **L**
 - [ ] 2.4 Zaman damgası birleştirme (`offset_ms`), global `idx`, düşük güvenli segment işareti (`[?]`). **S**
 
 ### 2.B Metin hattı
@@ -367,7 +367,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [ ] 7.4 **Derse sor (S11):** `POST /v1/ask`, `ask.v1.md`, atıf doğrulaması (bağlamda olmayan kimlik silinir); oturumda "Sor" sekmesi, ders sayfasında ders kapsamı; `ask_history`; atıflar Kaynağı dinle'ye bağlı. **L**
 - [ ] 7.5 **Karma sınav (S5):** ders sayfasından birden çok oturumu seçip `POST /v1/courses/{id}/exam`. **M**
 - [ ] 7.6 **Çift dilli kartlar (S8)** ve kart dili ayarı (`card_lang_mode`). **S**
-- [ ] 7.7 **Ders sözlüğü (S9):** dersin kavramlarından en fazla 40 terim yazıya dökme ipucuna girer (ADR-002 gerek gördüyse önceliği artır). **S**
+- [ ] 7.7 **Ders sözlüğü (S9):** dersin kavramları özet/kart prompt'larına bağlam ve Gemini Transcribe'a `custom_vocabulary` olarak gider; Whisper `prompt`'una **verilmez** (ADR-002). **S**
 - [ ] 7.8 Arama: `expo-sqlite`'ta FTS5 açıksa kartlar, tanımlar ve döküm üzerinde tam metin arama; değilse `LIKE` (karar ADR olarak). **M**
 - [ ] 7.9 Dışa aktarma: Anki TSV (cloze biçimi dahil) ve Markdown; paylaşım menüsü. **M**
 - [ ] 7.10 LaTeX gösterimi: yerel paketlenmiş KaTeX, WebView yalnızca formül varsa yüklenir. **M**
