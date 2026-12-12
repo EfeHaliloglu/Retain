@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"type": "mcq", "prompt": "Aşağıdakilerden hangisi temel büyüklüktür?", "options": ["Zaman", "Hız", "Kuvvet", "Enerji"], "correct_index": 0, "answer_text": null, "explanation": "Zaman temel büyüklüktür; hız ise uzunluk ve zamandan türetilir.", "source_ids": ["@0"]},
+    {"type": "true_false", "prompt": "Kütlenin SI birimi gramdır.", "options": ["Doğru", "Yanlış"], "correct_index": 1, "answer_text": null, "explanation": "SI biriminde kütle kilogramla ölçülür; gram bir alt kattır.", "source_ids": ["@2"]},
+    {"type": "cloze", "prompt": "Diğer bütün büyüklükler temel büyüklüklerin ____ cinsinden ifade edilir.", "options": null, "correct_index": null, "answer_text": "kombinasyonları", "explanation": "Türetilmiş büyüklükler temel büyüklüklerden kurulur.", "source_ids": ["@1"]}
+  ]
+}

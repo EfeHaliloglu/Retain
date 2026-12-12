@@ -1,0 +1,18 @@
+{
+  "title": "Temel büyüklükler ve birimler",
+  "tldr": "Kütle, uzunluk ve zaman temel büyüklüklerdir. Kütlenin SI birimi kilogramdır.",
+  "chapters": [
+    {"title": "Temel büyüklükler", "start_id": "@0", "end_id": "@1", "summary": "Üç temel büyüklük ve diğer büyüklüklerin bunlardan türemesi."},
+    {"title": "Kilogram standardı", "start_id": "@2", "end_id": "@3", "summary": "Kilogramın tanımı."}
+  ],
+  "key_points": [
+    {"text": "Bütün büyüklükler kütle, uzunluk ve zamandan türetilir.", "source_ids": ["@0", "@1"]},
+    {"text": "Kütlenin SI birimi kilogramdır.", "source_ids": ["@2"]}
+  ],
+  "concepts": [
+    {"term": "Temel büyüklük", "definition": "Başka büyüklüklerle tanımlanmayan, standartla tanımlanan büyüklük.", "example": "Kütle, uzunluk, zaman", "importance": 3, "source_ids": ["@0"]},
+    {"term": "Kilogram", "definition": "SI sisteminde kütle birimi.", "example": null, "importance": 2, "source_ids": ["@2"]}
+  ],
+  "formulas": [],
+  "meeting": null
+}

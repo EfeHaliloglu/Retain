@@ -48,7 +48,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "gen:api": "bash ../../scripts/gen-api-types.sh"
   },
   "private": true,
   "jest": {

@@ -144,7 +144,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] 0.4 `docs:sync` yerine Expo eklentisinin skill'leri, sürüme sabitlenmiş `docs.expo.dev/versions/v58.0.0` sayfaları ve `node_modules` içindeki tip tanımları kullanılıyor. SDK'nın `minSdkVersion` ve `targetSdkVersion` değerleri ilk derlemenin `expo config` çıktısından okunup ADR-001'e yazılacak. **S**
 
 ### 0.B İlk APK
-- [ ] 0.5 "Merhaba Retain" ekranlı development build'i seçilen yolla üret. **M**
+- [x] 0.5 *(EAS `preview` APK, kayıt keşfi ekranıyla)* "Merhaba Retain" ekranlı development build'i seçilen yolla üret. **M**
 - [ ] 0.6 **Durdur ve sor:** Kullanıcı APK'yı S24'e kursun ve açıldığını doğrulasın (Samsung'da "Bilinmeyen uygulamaları yükle" izni ve Otomatik Engelleyici / Auto Blocker kapalı olmalı). Kurulum adımlarını `docs/USER_GUIDE.md` taslağına not et. **S**
 - [ ] 0.6b Cihaz uyumluluğu temeli: aynı APK'nın en düşük desteklenen API seviyesindeki ve 16 KB sayfa boyutlu en güncel Android emülatöründe açıldığını doğrula; `docs/DEVICE_TESTS.md`'ye README §6.9 test matrisini kopyala. **M**
 
@@ -178,33 +178,33 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 **Amaç:** AI'sız ama eksiksiz bir sunucu: eşleştirme, yükleme, kuyruk, durum makinesi ve senkron. Hat aşamaları sahte sağlayıcılarla çalışır; böylece Faz 2'de yalnızca aşamaların içi doldurulur.
 
 ### 1.A Proje ve veri
-- [ ] 1.1 `services/api`: `uv` projesi, Python 3.12+, FastAPI, Pydantic v2, `pydantic-settings` ile `config.py`; `ruff`, `pyright`, `pytest` ayarları. **S**
-- [ ] 1.2 SQLAlchemy 2 modelleri (README §4.1; `notes` ve `review_backups` dahil), UUIDv7 yardımcıları, global `change_seq` sequence'i ve her yazmada güncellenmesi. **M**
-- [ ] 1.3 Alembic ilk migration'ı; `alembic upgrade head` boş veritabanında temiz çalışıyor. **S**
+- [x] 1.1 `services/api`: `uv` projesi, Python 3.12+, FastAPI, Pydantic v2, `pydantic-settings` ile `config.py`; `ruff`, `pyright`, `pytest` ayarları. **S**
+- [x] 1.2 SQLAlchemy 2 modelleri (README §4.1; `notes` ve `review_backups` dahil), UUIDv7 yardımcıları, global `change_seq` sequence'i ve her yazmada güncellenmesi. **M**
+- [x] 1.3 Alembic ilk migration'ı; `alembic upgrade head` boş veritabanında temiz çalışıyor. **S**
 
 ### 1.B Kimlik ve uç noktalar
-- [ ] 1.4 `app/cli.py pair --name`: token üretimi, yalnızca `sha256` saklama, terminalde ASCII QR ve `pair.png`. `revoke <device_id>`. **M**
-- [ ] 1.5 Bearer kimlik doğrulama bağımlılığı; RFC 9457 `problem+json` hata işleyicisi. **S**
-- [ ] 1.6 `health`, `me`, `courses` (CRUD), `PUT sessions/{id}` (idempotent). **M**
-- [ ] 1.7 Yüklemeler: `segments/{seq}` (aynı hash `200`, yeni `201`, farklı hash `409`), `import` (tek büyük dosya, akış halinde diske yazma), `images/{id}` (Pillow ile yeniden kodlama, EXIF temizliği), `bookmarks`, `notes`. Boyut ve içerik türü sınırları. **L**
-- [ ] 1.8 `finalize`, `status` (ETag ile), `GET sessions/{id}` (tam paket), `DELETE sessions/{id}`, `GET sync?cursor=`. **M**
-- [ ] 1.9 Depolama katmanı: UUID tabanlı yollar, kullanıcının dosya adı hiçbir zaman yol olmaz, oturum silinince dosyalar silinir. **S**
+- [x] 1.4 `app/cli.py pair --name`: token üretimi, yalnızca `sha256` saklama, terminalde ASCII QR ve `pair.png`. `revoke <device_id>`. **M**
+- [x] 1.5 Bearer kimlik doğrulama bağımlılığı; RFC 9457 `problem+json` hata işleyicisi. **S**
+- [x] 1.6 `health`, `me`, `courses` (CRUD), `PUT sessions/{id}` (idempotent). **M**
+- [x] 1.7 Yüklemeler: `segments/{seq}` (aynı hash `200`, yeni `201`, farklı hash `409`), `import` (tek büyük dosya, akış halinde diske yazma), `images/{id}` (Pillow ile yeniden kodlama, EXIF temizliği), `bookmarks`, `notes`. Boyut ve içerik türü sınırları. **L**
+- [x] 1.8 `finalize`, `status` (ETag ile), `GET sessions/{id}` (tam paket), `DELETE sessions/{id}`, `GET sync?cursor=`. **M**
+- [x] 1.9 Depolama katmanı: UUID tabanlı yollar, kullanıcının dosya adı hiçbir zaman yol olmaz, oturum silinince dosyalar silinir. **S**
 
 ### 1.C Kuyruk ve worker
-- [ ] 1.10 `jobs` kuyruğu: `FOR UPDATE SKIP LOCKED`, üstel geri çekilme (5 s → 30 dk, en fazla 5 deneme), 10 dakikadan uzun kilitli işlerin geri alınması. **M**
-- [ ] 1.11 `advance_session()` orkestratörü: README §4.3 durum makinesi tek yerde. Sahte aşamalar (`split`, `normalize`, `transcribe`, `consolidate`, `cards`, `quiz`, `verify`, `finalize`) fixture çıktısı yazar. **M**
-- [ ] 1.12 `FakeSTT` ve `FakeLLM` sağlayıcıları; `tests/fixtures/` altında kayıtlı yanıtlar. **S**
+- [x] 1.10 `jobs` kuyruğu: `FOR UPDATE SKIP LOCKED`, üstel geri çekilme (5 s → 30 dk, en fazla 5 deneme), 10 dakikadan uzun kilitli işlerin geri alınması. **M**
+- [x] 1.11 `advance_session()` orkestratörü: README §4.3 durum makinesi tek yerde. Sahte aşamalar (`split`, `normalize`, `transcribe`, `consolidate`, `cards`, `quiz`, `verify`, `finalize`) fixture çıktısı yazar. **M**
+- [x] 1.12 `FakeSTT` ve `FakeLLM` sağlayıcıları; `tests/fixtures/` altında kayıtlı yanıtlar. **S**
 
 ### 1.D Altyapı ve sözleşme
-- [ ] 1.13 `Dockerfile` (ffmpeg kurulu, `api` ve `worker` aynı imaj), `infra/docker-compose.yml` (`db`, `api`, `worker`), `infra/.env.example` (README §11). **M**
-- [ ] 1.14 `scripts/gen-api-types.sh`: OpenAPI şemasından `apps/mobile/src/api/schema.d.ts`. Windows'ta Git Bash ile çalıştığı doğrulanır; ayrıca `npm run gen:api` olarak da tanımlanır. **S**
-- [ ] 1.15 Testler: uçtan uca sahte hat (ses segmentli, içe aktarılan dosyalı, yalnızca not ve yalnızca fotoğraf oturumları), idempotentlik, kuyruk geri alma ve tekrar deneme, `409` çakışmaları, senkron imleci. **L**
+- [x] 1.13 *(yazıldı; makinede Docker olmadığı için denenmedi)* `Dockerfile` (ffmpeg kurulu, `api` ve `worker` aynı imaj), `infra/docker-compose.yml` (`db`, `api`, `worker`), `infra/.env.example` (README §11). **M**
+- [x] 1.14 `scripts/gen-api-types.sh`: OpenAPI şemasından `apps/mobile/src/api/schema.d.ts`. Windows'ta Git Bash ile çalıştığı doğrulanır; ayrıca `npm run gen:api` olarak da tanımlanır. **S**
+- [x] 1.15 Testler: uçtan uca sahte hat (ses segmentli, içe aktarılan dosyalı, yalnızca not ve yalnızca fotoğraf oturumları), idempotentlik, kuyruk geri alma ve tekrar deneme, `409` çakışmaları, senkron imleci. **L**
 
 **Kabul kriterleri**
 - [ ] `docker compose up -d --build` ile her şey ayağa kalkıyor; `GET /v1/health` yanıt veriyor.
-- [ ] `pytest` yeşil (idempotentlik ve kuyruk testleri dahil).
-- [ ] `curl` ile pair → oturum → segment → finalize → sahte hat → `ready` akışı çalışıyor.
-- [ ] OpenAPI'den mobil TS tipleri üretiliyor ve `git diff` temiz.
+- [x] `pytest` yeşil (idempotentlik ve kuyruk testleri dahil). *(41 test; gömülü PostgreSQL ile)*
+- [x] `curl` ile pair → oturum → segment → finalize → sahte hat → `ready` akışı çalışıyor.
+- [x] OpenAPI'den mobil TS tipleri üretiliyor ve `git diff` temiz.
 
 ---
 

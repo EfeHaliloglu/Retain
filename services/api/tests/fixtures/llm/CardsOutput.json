@@ -1,0 +1,7 @@
+{
+  "cards": [
+    {"concept_term": "Temel büyüklük", "type": "basic", "front": "Fizikteki üç temel büyüklük nedir?", "back": "Kütle, uzunluk ve zaman.", "extra": null, "bloom": "remember", "source_ids": ["@0"], "covers_bookmark": null},
+    {"concept_term": "Temel büyüklük", "type": "basic", "front": "Hız neden temel büyüklük sayılmaz?", "back": "Uzunluk ve zamandan türetildiği için.", "extra": "Diğer büyüklükler temel büyüklüklerin kombinasyonlarıdır.", "bloom": "understand", "source_ids": ["@1"], "covers_bookmark": null},
+    {"concept_term": "Kilogram", "type": "cloze", "front": "SI birim sisteminde kütlenin birimi {{c1::kilogram}}dır.", "back": "kilogram", "extra": null, "bloom": "remember", "source_ids": ["@2"], "covers_bookmark": null}
+  ]
+}

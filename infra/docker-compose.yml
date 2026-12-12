@@ -1,0 +1,50 @@
+# Kullanım (repo kökünden):  docker compose -f infra/docker-compose.yml up -d --build
+# Eşleştirme:                 docker compose -f infra/docker-compose.yml exec api python -m app.cli pair --name Telefonum
+name: retain
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: retain
+      POSTGRES_PASSWORD: retain
+      POSTGRES_DB: retain
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retain"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ../services/api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://retain:retain@db:5432/retain
+    command: sh -c "python -m app.cli migrate && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    ports:
+      - "8000:8000"
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: ../services/api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://retain:retain@db:5432/retain
+    command: python -m app.worker
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  storage:

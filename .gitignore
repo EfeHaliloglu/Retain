@@ -35,3 +35,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Sunucu: yerel veri (gömülü PostgreSQL, yüklenen dosyalar)
+services/api/.data/

@@ -2,6 +2,34 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
+## Faz 1: Backend çekirdeği (kod tamam; Docker denemesi bekliyor)
+
+### 2026-12-13
+
+**Yapıldı**
+- `services/api`: Python 3.12, FastAPI, SQLAlchemy 2, psycopg 3, Alembic, `uv`. README §4.1 veri modeli (ek: `tombstones` tablosu silinen kayıtları senkrona bildirmek için; `courses` da `change_seq` taşıyor; `sessions.import_path`, `audio_segments.transcribed_at`, `board_images.processed_at` aşama takibi için).
+- Uç noktalar: `health`, `me`, `courses` (CRUD, silme boş derste), `PUT/GET/DELETE sessions/{id}`, `segments/{seq}` (201/200/409, sha256 denetimi), `import`, `images/{id}` (Pillow ile yeniden kodlama, EXIF temizliği, uzun kenar 2000 px), `bookmarks`, `notes`, `finalize` (oturum `failed` ise "yeniden dene"), `status` (ETag/304), `sync` (global imleç, sayfalama, `deleted`). Hatalar RFC 9457.
+- Kuyruk: `FOR UPDATE SKIP LOCKED`, kısmi benzersiz indeksle tekilleştirme, üstel geri çekilme, `RetryLater` (kota/503: hak düşmez), takılı iş geri alma. Orkestratör `advance_session()` durum makinesinin tek merkezi.
+- Hat aşamaları sağlayıcı arayüzleriyle yazıldı; Faz 1'de `FakeSTT`/`FakeLLM` ve `AUDIO_BACKEND=passthrough`. Faz 2'de yalnızca gerçek adaptörler ve ffmpeg eklenecek. `transcript_format.py` (§5.2) ve `strict_schema()` şimdiden hazır.
+- Prompt taslakları: `consolidate.v1`, `cards.v1`, `quiz.v1`, `verify.v1`, `board.v1` (Faz 2.7'de ölçülerek iyileştirilecek).
+- `app.cli`: `pair` (terminalde QR + `pair.png`), `devices`, `revoke`, `migrate`, `run-jobs`.
+- `app.devdb`: Docker'sız gömülü PostgreSQL (`pgserver` ikili dosyaları). Windows'ta `initdb` Türkçe bölge ayarında çöktüğü için `--no-locale`.
+- `Dockerfile` (ffmpeg dahil, api ve worker aynı imaj), `infra/docker-compose.yml`, `infra/.env.example`.
+- `scripts/gen-api-types.sh` → `apps/mobile/src/api/schema.d.ts` (`npm run gen:api`).
+
+**Test edildi**
+- `ruff check`, `ruff format --check`, `pyright` (0 hata), `pytest` 41/41: birimler, API, yüklemeler, uçtan uca hat (ses segmentli, içe aktarılan, yalnızca not, yalnızca fotoğraf), doğrulama, hata → yeniden dene, `partial`, kuyruk, eşzamanlı iş alma, senkron sayfalama.
+- Gerçek uvicorn + `curl`: pair → oturum → segment → finalize → `run-jobs` → `ready`.
+
+**Testlerin yakaladığı hatalar**
+- `ON CONFLICT` kısmi indeks koşulu parametreli yazılınca eşleşmiyordu.
+- Uzun ömürlü ORM oturumu bayat oturum durumunu okuyordu (`populate_existing` eklendi).
+- UUIDv7 aynı milisaniyede sıralı değildi (RFC 9562 sayaç yöntemi).
+- `pair` komutu Windows'ta çıktı yönlendirilince QR karakterlerinde çöküyordu.
+
+**Açık kalanlar**
+- `docker compose up` denemesi (makinede Docker yok). Faz 4 öncesi karar: Docker Desktop mı, Docker'sız mı.
+
 ## Faz 0: Keşif ve risk avı (sürüyor)
 
 ### 2026-12-13
@@ -25,7 +53,7 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - Whisper'a terim listesi `prompt` olarak verilince liste dökümün içine sızıyor (54 dk'da 11 kez) ve konuşmanın ~%22'si kayboluyor. README ve plan buna göre güncellendi: Whisper'a ipucu verilmez.
 
 **Açık kalanlar**
-- EAS girişi (kullanıcı) → `eas init` → `preview` APK → S24'e kurulum (0.5, 0.6).
+- ~~EAS girişi → `eas init` → `preview` APK~~ (tamam, 2026-12-13). S24'e kurulum (0.6).
 - S24'te kayıt testleri (`docs/DEVICE_TESTS.md`, 0.10) → ADR-001.
 - 16 KB sayfa ve en düşük API emülatör kontrolü (0.6b): makinede Android SDK yok; EAS'in bulut emülatörü veya kullanıcının Android Studio kurulumu gerekecek.
 - Kullanıcının kör döküm değerlendirmesi (0.15).
