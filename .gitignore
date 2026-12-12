@@ -1,0 +1,37 @@
+# Yerel test kayıtları (telif hakkı sahiplerine ait; repoya girmez)
+samples/*
+!samples/README.md
+
+# Gizli değerler
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+pair.png
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Android (prebuild ile üretilir)
+apps/mobile/android/
+apps/mobile/ios/
+*.apk
+*.aab
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
