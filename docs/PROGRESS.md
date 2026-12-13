@@ -18,6 +18,32 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
 
+## Faz 7: Zenginleştirme (sürüyor)
+
+### 2026-12-14
+
+- **7.2 Kart düzenleme (bitti, `132408c`):** sunucuda `PATCH/DELETE /v1/cards/{id}` (`base_version`,
+  409'da gövdede `current`), `POST /v1/cards/{id}/rewrite` (kaydetmeyen öneri, `rewrite.v1`, hızlı
+  model, bütçe denetimi). Telefonda `outbox` (kart başına tek satır `card:<id>`), senkrondan önce
+  gönderim, 409'da "Benimkini tut / Sunucudakini al". `/card/[id]` ekranı; oturumda karta basılı tut.
+  e2e `edit-card` geçti (yeniden yazma, uçak modunda düzenleme, silme). Tam e2e 6/6 geçti.
+- **7.4 Derse sor (kod bitti, e2e yarım):** sunucuda `POST /v1/ask` (`ask.v1`, oturum: tam blok; ders:
+  özet + kavram + rapidfuzz pencereleri, kimlikler `2:s014`), bağlamda olmayan atıf silinir, atıfsız
+  cevap "Bu kayıtlarda geçmiyor." olur. pytest 98 geçti. Telefonda `/ask?session=|course=`,
+  `ask_history`, atıf düğmesi `/session/[id]?at=ms` ile dökümü o satırda açar. Emülatörde oturuma
+  soru ve cevap çalıştı (ekran görüntüsü). **Kalan:** `.maestro/ask-and-exam.yaml`'da beklenen atıf
+  `00:14` → `00:22`, satır "SI birim…" → "Bir kilogram, platin iridyum.*" olarak düzeltilip akış
+  baştan koşulmalı (karma sınav ve ders kapsamı adımları henüz koşmadı).
+- **7.5 Karma sınav (kod bitti, e2e bekliyor):** karar: sunucuda yapay zekâyla yeni soru üretilmiyor;
+  telefonda seçili oturumların doğrulanmış sorularından (`features/quiz/exam.ts`: her oturumdan en az
+  bir, önce yanlışlar sonra hiç çözülmemişler). Ders sayfasında oturum ve soru sayısı seçimi.
+  `POST /v1/courses/{id}/exam` yazılmadı (README §4.2'den sapma; gerekirse sonra).
+- jest 149/149, tsc ve lint temiz. 7.4–7.5 commit'lendi (aşağıdaki "wip" commit'i).
+- **Açık:** asıl sunucu (8000) yeni uçlarla (`cards`, `ask`) yeniden derlenmedi:
+  `docker compose -f infra/docker-compose.yml up -d --build api worker`. Emülatör ve e2e yığını
+  açık kalmış olabilir (`adb emu kill`, `docker compose -p retain-e2e -f infra/docker-compose.e2e.yml down -v`).
+- Sıradaki: 7.9 dışa aktarma (Anki TSV, Markdown), 7.6, 7.7, 7.8, 7.11.
+
 ## Faz 6: Çalışma ve test (işler bitti, kabul ölçümleri açık)
 
 ### 2026-12-13

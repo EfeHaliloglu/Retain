@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import tomllib
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -103,3 +104,20 @@ def month_spend(db: Session, month: str | None = None) -> float:
 def over_budget(db: Session, budget_usd: float) -> bool:
     """Bütçe 0 veya negatifse sınır yoktur."""
     return budget_usd > 0 and month_spend(db) >= budget_usd
+
+
+def usage_event(
+    usage: Usage, pricing_file: Path, session_id: uuid.UUID | None, job_id: uuid.UUID | None = None
+) -> UsageEvent:
+    """Bir sağlayıcı çağrısının kullanım kaydı (iş kuyruğu dışındaki eşzamanlı çağrılar da sayılır)."""
+    return UsageEvent(
+        session_id=session_id,
+        job_id=job_id,
+        provider=usage.provider,
+        model=usage.model,
+        input_tokens=usage.input_tokens + usage.cache_write_tokens,  # sütun: önbellekten okunmayan
+        output_tokens=usage.output_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+        audio_seconds=usage.audio_seconds,
+        cost_usd_estimate=round(estimate(usage, load(pricing_file)), 5),
+    )

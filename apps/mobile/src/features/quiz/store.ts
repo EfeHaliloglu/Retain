@@ -3,7 +3,7 @@
  * (internetsiz çalışır). "Yanlışları karta çevir" sunucuya gider (S4) ve dönen kartlar senkronu
  * beklemeden desteye yazılır.
  */
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { unwrap, type Api } from '@/api/client';
@@ -13,15 +13,14 @@ import { upsertCards, type AnyDb } from '@/features/sync/apply';
 import { uuid7 } from '@/lib/uuid7';
 
 import type { Answer, QuizItem } from './answer';
+import { EXAM_DEFAULT, pickExam } from './exam';
 
-/** Karma test (S5) en çok bu kadar soru. */
-export const MIXED_LIMIT = 15;
+/** Oturum testi ya da karma sınav (S5): ders, isteğe bağlı oturum seçimi ve soru sayısı. */
+export type QuizScope =
+  | { kind: 'session'; id: string }
+  | { kind: 'course'; id: string; sessions?: readonly string[]; count?: number };
 
-export async function loadQuiz(
-  db: AnyDb,
-  scope: { kind: 'session'; id: string } | { kind: 'course'; id: string },
-  rand: () => number = Math.random,
-): Promise<QuizItem[]> {
+export async function loadQuiz(db: AnyDb, scope: QuizScope, rand: () => number = Math.random): Promise<QuizItem[]> {
   const cols = {
     id: schema.quizItems.id,
     sessionId: schema.quizItems.sessionId,
@@ -40,17 +39,28 @@ export async function loadQuiz(
       .where(and(eq(schema.quizItems.sessionId, scope.id), live))
       .orderBy(asc(schema.quizItems.id));
   }
+  const picked = scope.sessions?.length ? inArray(schema.quizItems.sessionId, [...scope.sessions]) : undefined;
   const all: QuizItem[] = await db
     .select(cols)
     .from(schema.quizItems)
     .innerJoin(schema.sessions, eq(schema.sessions.id, schema.quizItems.sessionId))
-    .where(and(eq(schema.sessions.courseId, scope.id), live));
-  // Fisher–Yates; sonra ilk MIXED_LIMIT soru.
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
+    .where(and(eq(schema.sessions.courseId, scope.id), live, picked));
+  // Her sorunun son cevabı: en yeniden eskiye okunur, ilk görülen kalır.
+  const last = new Map<string, boolean>();
+  if (all.length) {
+    const attempts = await db
+      .select({ itemId: schema.quizAttempts.itemId, correct: schema.quizAttempts.correct })
+      .from(schema.quizAttempts)
+      .where(
+        inArray(
+          schema.quizAttempts.itemId,
+          all.map((q) => q.id),
+        ),
+      )
+      .orderBy(desc(schema.quizAttempts.answeredAt));
+    for (const a of attempts) if (!last.has(a.itemId)) last.set(a.itemId, a.correct);
   }
-  return all.slice(0, MIXED_LIMIT);
+  return pickExam(all, last, scope.count ?? EXAM_DEFAULT, rand);
 }
 
 export async function recordAttempt(db: AnyDb, item: QuizItem, answer: Answer, now = new Date()): Promise<void> {

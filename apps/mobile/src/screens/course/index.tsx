@@ -1,10 +1,11 @@
 /**
  * Ders sayfası (README §8.7, Faz 6.6): özet (oturum, kart, bugün, öğrenilen, ortalama hatırlama),
- * "Bu dersi çalış", "Karma test oluştur" (S5), ders saatleri (S10) ve oturum listesi. Hafıza
- * haritası (Could) ve "Derse sor" (S11) sonraki fazlarda.
+ * "Bu dersi çalış", "Karma test oluştur" (S5: oturum ve soru sayısı seçilir), "Derse sor" (S11,
+ * bütün ders), ders saatleri (S10) ve oturum listesi. Hafıza haritası (Could) sonra.
  */
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,10 +16,12 @@ import { Button, Slab } from '@/design/components';
 import { Body, Caption, Display, Title, UI } from '@/design/text';
 import { color, skyForDate, slab, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
+import { EXAM_COUNTS, EXAM_DEFAULT } from '@/features/quiz/exam';
 import { formatHm, sortSlots } from '@/features/schedule/slots';
 import { layerHeight } from '@/features/session/view';
 import { courseStats } from '@/features/study/store';
 import { fill, formatDay, formatPercent, strings } from '@/i18n';
+import { Chip } from '@/screens/shared/session-setup';
 import { useSettings } from '@/state/settings';
 
 const t = strings.course;
@@ -38,17 +41,22 @@ async function loadCourse(id: string, newPerDay: number, retention: number) {
     .where(eq(schema.sessions.courseId, id))
     .orderBy(desc(sql`coalesce(${schema.sessions.recordedAt}, ${schema.sessions.createdAt})`));
   const slots = sortSlots(await db.select().from(schema.scheduleSlots).where(eq(schema.scheduleSlots.courseId, id)));
-  const [quiz] = await db
-    .select({ n: sql<number>`count(*)` })
+  const perSession = await db
+    .select({ sessionId: schema.quizItems.sessionId, n: sql<number>`count(*)` })
     .from(schema.quizItems)
     .innerJoin(schema.sessions, eq(schema.sessions.id, schema.quizItems.sessionId))
-    .where(and(eq(schema.sessions.courseId, id), ne(schema.quizItems.status, 'deleted')));
+    .where(and(eq(schema.sessions.courseId, id), ne(schema.quizItems.status, 'deleted')))
+    .groupBy(schema.quizItems.sessionId);
+  const quizBySession = new Map(perSession.map((r) => [r.sessionId, Number(r.n)]));
+  const quiz = perSession.reduce((sum, r) => sum + Number(r.n), 0);
+  const canAsk = sessions.length > 0;
   const stats = await courseStats(localDb, id, new Date(), newPerDay, retention);
-  return { course, sessions, slots, quiz: Number(quiz?.n ?? 0), stats };
+  return { course, sessions, slots, quiz, quizBySession, canAsk, stats };
 }
 
 export function CourseScreen({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
+  const [examOpen, setExamOpen] = useState(false);
   const newPerDay = useSettings((s) => s.newPerDay);
   const retention = useSettings((s) => s.retention);
   const live = useLive(
@@ -107,7 +115,18 @@ export function CourseScreen({ id }: { id: string }) {
                 />
               )}
               {data.quiz > 0 && (
-                <Button label={t.mixedQuiz} onPress={() => router.push({ pathname: '/quiz', params: { course: id } })} />
+                <Button label={t.mixedQuiz} onPress={() => setExamOpen((o) => !o)} />
+              )}
+              {examOpen && data.quiz > 0 && (
+                <ExamSetup
+                  courseId={id}
+                  sessions={data.sessions
+                    .filter((s) => (data.quizBySession.get(s.id) ?? 0) > 0)
+                    .map((s) => ({ id: s.id, label: s.title ?? formatDay(s.recordedAt ?? s.createdAt) }))}
+                />
+              )}
+              {data.canAsk && (
+                <Button label={t.ask} onPress={() => router.push({ pathname: '/ask', params: { course: id } })} />
               )}
             </View>
           </View>
@@ -161,7 +180,53 @@ export function CourseScreen({ id }: { id: string }) {
   );
 }
 
+/** Karma sınav (S5): oturumlar (varsayılan hepsi) ve soru sayısı. */
+function ExamSetup({ courseId, sessions }: { courseId: string; sessions: { id: string; label: string }[] }) {
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null); // null: hepsi
+  const [count, setCount] = useState<number>(EXAM_DEFAULT);
+  const all = picked === null;
+  const chosen = all ? sessions.map((s) => s.id) : sessions.filter((s) => picked.has(s.id)).map((s) => s.id);
+
+  function toggle(sid: string) {
+    const next = new Set(all ? [] : picked);
+    if (next.has(sid)) next.delete(sid);
+    else next.add(sid);
+    setPicked(next.size === 0 || next.size === sessions.length ? null : next);
+  }
+
+  return (
+    <Slab>
+      <Caption tone="muted">{t.examSessions}</Caption>
+      <View style={styles.chips}>
+        <Chip label={t.examAll} selected={all} multi onPress={() => setPicked(null)} />
+        {sessions.map((s) => (
+          <Chip key={s.id} label={s.label} selected={!all && picked.has(s.id)} multi onPress={() => toggle(s.id)} />
+        ))}
+      </View>
+      <Caption tone="muted">{t.examCount}</Caption>
+      <View style={styles.chips}>
+        {EXAM_COUNTS.map((n) => (
+          <Chip key={n} label={String(n)} selected={count === n} onPress={() => setCount(n)} />
+        ))}
+      </View>
+      <Caption tone="muted">{t.examNote}</Caption>
+      <Button
+        label={t.examStart}
+        primary
+        disabled={chosen.length === 0}
+        onPress={() =>
+          router.push({
+            pathname: '/quiz',
+            params: { course: courseId, count: String(count), ...(all ? {} : { sessions: chosen.join(',') }) },
+          })
+        }
+      />
+    </Slab>
+  );
+}
+
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   root: { flex: 1, backgroundColor: color.night.base },
   content: { paddingHorizontal: space.lg, gap: space.xl },
   back: { minHeight: touch.min, justifyContent: 'center', alignSelf: 'flex-start' },

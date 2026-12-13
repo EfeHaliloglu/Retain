@@ -1,0 +1,76 @@
+# Faz 7.4–7.5: Derse sor (S11) ve karma sınav (S5). Sahte model soruyla kelime paylaşan ilk
+# kaynak satırına atıf yapar ve bir de uydurma atıf ekler; sunucu uydurmayı silmeli. Kayıtta
+# geçmeyen soruya "Bu kayıtlarda geçmiyor." gelmeli. Atıf düğmesi dökümü o anda açar.
+# Çalıştırma: apps/mobile/scripts/e2e.sh ask-and-exam
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  FILE: fizik1_ders1_sample_4dk
+  COURSE: Fizik Sor E2E
+---
+- runFlow: common/start-and-pair.yaml
+
+- tapOn: "Ses dosyası içe aktar|Import an audio file"
+- tapOn: "\\+ (Yeni ders|New course)"
+- inputText: ${COURSE}
+- tapOn: "Kaydet|Save"
+- tapOn: "Ses dosyası seç|Choose an audio file"
+- runFlow:
+    when:
+      notVisible: "${FILE}.*"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: "${FILE}.*"
+- extendedWaitUntil:
+    visible: "Tanımlar|Definitions"
+    timeout: 300000
+
+# --- Oturuma sor
+- scrollUntilVisible:
+    element: "Derse sor|Ask the lecture"
+- tapOn: "Derse sor|Ask the lecture"
+- tapOn: "Sorunu yaz|Type your question"
+- inputText: "Kilogram nasıl tanımlanır?"
+- tapOn: "Sor|Ask"
+- extendedWaitUntil:
+    visible: "Kayıtta şöyle geçiyor: .*kilogram.*"
+    timeout: 20000
+- assertNotVisible: ".*s999.*"
+- assertVisible: "\\[1\\] 00:22"
+- tapOn: "Sorunu yaz|Type your question"
+- inputText: "Fotosentez hangi organelde olur?"
+- tapOn: "Sor|Ask"
+- extendedWaitUntil:
+    visible: "Bu kayıtlarda geçmiyor\\."
+    timeout: 20000
+# Atıf: döküm o satırda açılır
+- tapOn: "\\[1\\] 00:22"
+- extendedWaitUntil:
+    visible: "Bir kilogram, platin iridyum.*"
+    timeout: 10000
+- back
+- back
+
+# --- Karma sınav: ders sayfasından
+- scrollUntilVisible:
+    element: "Dersi aç|Open course"
+- tapOn: "Dersi aç|Open course"
+- tapOn: "Karma test oluştur|Make a mixed quiz"
+- assertVisible: "Hangi oturumlar\\?|Which sessions\\?"
+- tapOn: "10"
+- tapOn: "Testi başlat|Start the quiz"
+- assertVisible: "Soru 1 / 3|Question 1 / 3"
+- back
+
+# --- Bütün derse sor
+- scrollUntilVisible:
+    element: "Derse sor|Ask the course"
+- tapOn: "Derse sor|Ask the course"
+- tapOn: "Sorunu yaz|Type your question"
+- inputText: "Kilogram nasıl tanımlanır?"
+- tapOn: "Sor|Ask"
+- extendedWaitUntil:
+    visible: "Kayıtta şöyle geçiyor: .*kilogram.*"
+    timeout: 20000
+- assertVisible: "\\[1\\] .*"

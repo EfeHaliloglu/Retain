@@ -329,7 +329,8 @@ export const askHistory = sqliteTable(
     courseId: text('course_id').references(() => courses.id, { onDelete: 'cascade' }),
     question: text('question').notNull(),
     answerMd: text('answer_md').notNull(),
-    citations: json<string[]>('citations').notNull(),
+    /** `{source_id, session_id, start_ms}[]` (S11); yapı `features/ask/store.ts`'te doğrulanır. */
+    citations: json<{ source_id: string; session_id: string; start_ms: number | null }[]>('citations').notNull(),
     askedAt: ts('asked_at').notNull(),
   },
   (t) => [index('ask_history_course_idx').on(t.courseId, t.askedAt)],

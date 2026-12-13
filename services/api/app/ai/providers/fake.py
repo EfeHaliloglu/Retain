@@ -16,11 +16,24 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.ai.providers.base import LlmResult, M, SttResult, SttSegment, Usage
-from app.ai.schemas import VerifyOutput
+from app.ai.schemas import AskOutput, VerifyOutput
 
 FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures"
 SOURCE_ID = re.compile(r"\[([sbn]\d{2,4})\b")
 ITEM_ID = re.compile(r'<oge id="([^"]+)"')
+ASK_LINE = re.compile(r"^\[((?:\d+:)?[sbn]\d+)[^\]]*\]\s?(.*)$", re.M)
+WORD = re.compile(r"\w{4,}")
+
+
+def fake_ask(text: str) -> dict[str, Any]:
+    """Derse sor için gerçekçi sahte cevap: soruyla en az bir uzun kelime paylaşan ilk kaynak
+    satırına atıf yapar (bir de uydurma atıf ekler; sunucu onu silmeli). Yoksa "geçmiyor" der."""
+    m = re.search(r"<soru>(.*?)</soru>", text, re.S)
+    words = {w.casefold() for w in WORD.findall(m.group(1) if m else "")}
+    for sid, line in ASK_LINE.findall(text):
+        if words & {w.casefold() for w in WORD.findall(line)}:
+            return {"answer_md": f"Kayıtta şöyle geçiyor: {line.strip()} [{sid}][s999].", "found": True}
+    return {"answer_md": "Bu kayıtlarda geçmiyor.", "found": False}
 
 
 class FakeSTT:
@@ -64,8 +77,10 @@ class FakeLLM:
     def generate(self, *, system: str, blocks: list[str], schema: type[M], model: str) -> LlmResult[M]:
         self.calls.append((schema.__name__, model))
         text = "\n".join(blocks)
-        if schema is VerifyOutput and schema.__name__ not in self.overrides:
-            data: Any = {
+        if schema is AskOutput and schema.__name__ not in self.overrides:
+            data: Any = fake_ask(text)
+        elif schema is VerifyOutput and schema.__name__ not in self.overrides:
+            data = {
                 "verdicts": [
                     {"item_id": i, "verdict": "supported", "note": None} for i in ITEM_ID.findall(text)
                 ]

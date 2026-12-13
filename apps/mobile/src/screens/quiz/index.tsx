@@ -19,13 +19,13 @@ import { forFontScale, type } from '@/design/type';
 import { color, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
 import { correctText, isCorrect, score, type Answer, type QuizItem } from '@/features/quiz/answer';
-import { loadQuiz, mistakesToCards, recordAttempt } from '@/features/quiz/store';
+import { loadQuiz, mistakesToCards, recordAttempt, type QuizScope } from '@/features/quiz/store';
 import { fill, strings } from '@/i18n';
 import { useConnection } from '@/state/connection';
 
 const t = strings.quiz;
 
-export type QuizScope = { kind: 'session'; id: string } | { kind: 'course'; id: string };
+export type { QuizScope } from '@/features/quiz/store';
 
 export function QuizScreen({ scope }: { scope: QuizScope }) {
   const insets = useSafeAreaInsets();

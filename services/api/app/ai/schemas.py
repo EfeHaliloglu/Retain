@@ -90,6 +90,13 @@ class RewriteOutput(Strict):
     extra: str | None
 
 
+class AskOutput(Strict):
+    """Derse sor cevabı (S11, `ask.v1`). Atıflar metnin içinde `[s014]` biçiminde."""
+
+    answer_md: str
+    found: bool
+
+
 class QuizItemOut(Strict):
     type: Literal["mcq", "true_false", "cloze"]
     prompt: str

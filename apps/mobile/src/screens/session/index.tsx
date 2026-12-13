@@ -72,7 +72,8 @@ async function loadSession(id: string): Promise<Loaded> {
   return { row, tasks, cards: cardCount?.n ?? 0 };
 }
 
-export function SessionScreen({ id }: { id: string }) {
+/** `at`: dökümde açılacak an (ms; Derse sor atıfından). */
+export function SessionScreen({ id, at }: { id: string; at?: number }) {
   const live = useLive<Loaded>(['sessions', 'upload_tasks', 'cards', 'courses'], () => loadSession(id), [id], {
     row: null,
     tasks: [],
@@ -95,7 +96,7 @@ export function SessionScreen({ id }: { id: string }) {
     meta,
   };
   if (isReady(s.status) && sessionUpload(tasks).kind === 'done') {
-    return <SessionContent id={id} header={header} />;
+    return <SessionContent id={id} header={header} at={at} />;
   }
   return <Processing id={id} header={header} status={s.status} tasks={tasks} />;
 }
@@ -144,6 +145,9 @@ function StudyActions({ id, courseId, content }: { id: string; courseId: string 
       )}
       {content.quiz > 0 && (
         <Button label={t.quiz} onPress={() => router.push({ pathname: '/quiz', params: { session: id } })} />
+      )}
+      {(content.segs.length > 0 || content.notes.length > 0 || content.boards.length > 0) && (
+        <Button label={t.ask} onPress={() => router.push({ pathname: '/ask', params: { session: id } })} />
       )}
       {courseId && (
         <Button
@@ -309,9 +313,10 @@ const EMPTY: Content = {
 };
 type Item = { kind: 'text'; key: string; node: React.ReactNode } | TimelineEntry;
 
-function SessionContent({ id, header }: { id: string; header: Header }) {
+function SessionContent({ id, header, at }: { id: string; header: Header; at?: number }) {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<Tab>('summary');
+  const [tab, setTab] = useState<Tab>(at !== undefined ? 'transcript' : 'summary');
+  const list = useRef<FlatList<Item>>(null);
   const live = useLive(
     ['summaries', 'concepts', 'cards', 'outbox', 'transcript_segs', 'notes', 'board_notes', 'quiz_items'],
     () => loadContent(id),
@@ -325,9 +330,24 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
     node: <Tabs tab={tab} onChange={setTab} />,
   };
   const items = [bar, ...(live.loaded ? buildItems(tab, live.data) : [])];
+  // Atıftan gelindiyse o ana en yakın (öncesindeki son) döküm satırı; bir kez kaydırılır.
+  const focus = at !== undefined && tab === 'transcript' ? focusIndex(items, at) : -1;
+  const focusKey = focus > 0 ? items[focus].key : null;
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (focus <= 0 || scrolled.current) return;
+    scrolled.current = true;
+    requestAnimationFrame(() => list.current?.scrollToIndex({ index: focus, viewPosition: 0.3 }));
+  }, [focus]);
 
   return (
     <FlatList
+      ref={list}
+      onScrollToIndexFailed={(info) => {
+        // Satır yükseklikleri değişken: önce tahmini konuma, sonra tam satıra.
+        list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+        setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.3 }), 120);
+      }}
       style={styles.root}
       contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
       data={items}
@@ -342,8 +362,8 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
       ListHeaderComponentStyle={styles.noGap}
       renderItem={({ item }) =>
         item.kind === 'seg' ? (
-          <View style={styles.seg}>
-            <Caption tone="muted">{formatClock(item.startMs)}</Caption>
+          <View style={[styles.seg, item.key === focusKey && styles.focused]}>
+            <Caption tone={item.key === focusKey ? 'accent' : 'muted'}>{formatClock(item.startMs)}</Caption>
             <Body style={styles.segText}>{item.text}</Body>
           </View>
         ) : item.kind === 'note' || item.kind === 'board' ? (
@@ -356,6 +376,16 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
       }
     />
   );
+}
+
+function focusIndex(items: readonly Item[], at: number): number {
+  let best = -1;
+  items.forEach((item, i) => {
+    const t0 = item.kind === 'seg' ? item.startMs : item.kind === 'note' || item.kind === 'board' ? item.atMs : null;
+    if (t0 !== null && t0 <= at) best = i;
+  });
+  if (best === -1) best = items.findIndex((i) => i.kind === 'seg');
+  return best;
 }
 
 /** Dökümde gömülü kullanıcı notu (lamba rengi kenar) ve tahta notu (çiy rengi kenar). */
@@ -568,6 +598,7 @@ const styles = StyleSheet.create({
   noGap: { marginBottom: 0 },
   tabsWrap: { backgroundColor: color.night.base },
   studyActions: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg },
+  focused: { backgroundColor: color.night.rim },
   tabs: {
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,

@@ -29,7 +29,7 @@ from app.api.v1.schemas import CardOut
 from app.auth import DbDep, DeviceDep
 from app.config import get_settings
 from app.errors import Problem
-from app.models import Card, StudySession, UsageEvent
+from app.models import Card, StudySession
 from app.worker.stages.common import load_block
 
 log = logging.getLogger("retain.cards")
@@ -151,20 +151,7 @@ def rewrite_card(card_id: uuid.UUID, body: RewriteIn, db: DbDep, _device: Device
             "Biraz sonra tekrar dene.",
             retry_after=e.retry_after,
         ) from e
-    u = result.usage
-    db.add(
-        UsageEvent(
-            session_id=card.session_id,
-            job_id=None,
-            provider=u.provider,
-            model=u.model,
-            input_tokens=u.input_tokens + u.cache_write_tokens,
-            output_tokens=u.output_tokens,
-            cache_read_tokens=u.cache_read_tokens,
-            audio_seconds=u.audio_seconds,
-            cost_usd_estimate=round(pricing.estimate(u, pricing.load(settings.pricing_file)), 5),
-        )
-    )
+    db.add(pricing.usage_event(result.usage, settings.pricing_file, card.session_id))
     db.commit()
     out = result.output
     if card.type == "cloze" and "{{c1::" not in out.front:

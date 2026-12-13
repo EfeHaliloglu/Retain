@@ -149,11 +149,22 @@ export function CoursePicker({
   );
 }
 
-export function Chip({ label, selected = false, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+/** Seçim çipi. `multi`: birden çok seçilebilir (onay kutusu gibi okunur), yoksa radyo. */
+export function Chip({
+  label,
+  selected = false,
+  multi = false,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  multi?: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={multi ? { checked: selected } : { selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
     >
