@@ -2,9 +2,41 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
+// Faz 3.9 (README §0 kural 5, §7): ekranlar renk, font ve boşluğu yalnızca `src/design`
+// token'ları ve bileşenleriyle kullanır. Sıfır boşluk serbesttir.
+const SPACING_KEYS =
+  '/^(margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/';
+const designTokensOnly = [
+  {
+    selector: 'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+    message: "Hex renk yazma; `color` token'ını kullan (src/design/tokens.ts).",
+  },
+  {
+    selector: 'Property[key.name="fontFamily"]',
+    message: 'fontFamily yazma; `src/design/text.tsx` bileşenlerini kullan.',
+  },
+  {
+    selector: 'Property[key.name="fontSize"]',
+    message: 'fontSize yazma; `src/design/text.tsx` bileşenlerini kullan.',
+  },
+  {
+    selector: `Property[key.name=${SPACING_KEYS}] > Literal[value!=0]`,
+    message: "Sayısal boşluk yazma; `space` token'ını kullan (src/design/tokens.ts).",
+  },
+  {
+    selector: `Property[key.name=${SPACING_KEYS}] > UnaryExpression > Literal`,
+    message: "Sayısal boşluk yazma; `space` token'ını kullan (src/design/tokens.ts).",
+  },
+];
+
 module.exports = defineConfig([
   expoConfig,
   {
     ignores: ['dist/*'],
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/design/**', 'src/api/schema.d.ts', '**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...designTokensOnly] },
   },
 ]);

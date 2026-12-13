@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { color, fontSize, radius, space } from '@/design/tokens';
+import { color, radius, space } from '@/design/tokens';
+import { type } from '@/design/type';
 import { DEFAULT_ROTATION } from '@/features/recording/rotation';
 import {
   SpikeEngine,
@@ -229,15 +230,15 @@ function Choice<T extends string>(props: {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.night.base },
   content: { padding: space.lg, gap: space.sm, paddingBottom: space.xxl },
-  title: { color: color.chalk, fontSize: fontSize.title, fontWeight: '600' },
-  label: { color: color.chalk, fontSize: fontSize.ui, fontWeight: '600', marginTop: space.lg },
-  body: { color: color.chalk, fontSize: fontSize.ui },
-  caption: { color: color.chalkMuted, fontSize: fontSize.caption, marginTop: space.xs },
-  muted: { color: color.chalkMuted, fontSize: fontSize.caption },
+  title: { color: color.chalk, ...type.title },
+  label: { color: color.chalk, ...type.ui, marginTop: space.lg },
+  body: { color: color.chalk, ...type.ui },
+  caption: { color: color.chalkMuted, ...type.caption, marginTop: space.xs },
+  muted: { color: color.chalkMuted, ...type.caption },
   howTo: { marginTop: space.sm },
-  error: { color: color.alarm, fontSize: fontSize.ui },
+  error: { color: color.alarm, ...type.ui },
   meter: { alignItems: 'center', marginTop: space.xl, gap: space.xs },
-  timer: { color: color.chalk, fontSize: fontSize.timer, fontVariant: ['tabular-nums'] },
+  timer: { color: color.chalk, ...type.display, fontVariant: ['tabular-nums'] },
   primary: {
     marginTop: space.lg,
     minHeight: 56,
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryStop: { backgroundColor: color.lamp },
-  primaryText: { color: color.ink, fontSize: fontSize.ui, fontWeight: '600' },
+  primaryText: { color: color.ink, ...type.ui },
   pressed: { opacity: 0.8 },
   choices: { gap: space.sm },
   choice: {
@@ -279,5 +280,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.dew,
   },
-  smallText: { color: color.dew, fontSize: fontSize.caption },
+  smallText: { color: color.dew, ...type.caption },
 });

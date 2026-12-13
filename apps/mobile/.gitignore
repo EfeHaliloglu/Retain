@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Faz 3.3 font kaynakları (scripts/make-fonts.py indirir)
+.font-src/
