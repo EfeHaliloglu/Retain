@@ -4,10 +4,10 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 
 > **Kaldığımız yer (2026-12-13 akşamı).** Faz 2, 3 ve 4'ün işleri bitti; hiçbiri etiketlenmedi.
 > Son push `81adbd6`; sonrası (`273e745` … `c610dd9`) yerelde.
-> - **Faz 3:** S24'te QR ile eşleştirme ve ufuk geçişinde 60 fps ölçümü bekliyor. APK
->   `E:\Android\retain-dev-arm64.apk` (Faz 4 modülleriyle yeniden derlendi), QR
->   `E:\Android\pair-s24.png` (token içerir; eşleşince silinecek).
-> - **Faz 4:** gerçek bir ders kaydını gerçek sağlayıcılarla S24'te içe aktarıp kartları görmek bekliyor.
+> - **Faz 3:** S24'te QR ile eşleştirme geçti (QR dosyası silindi). Ufuk geçişinde 60 fps ölçümü bekliyor.
+> - **Faz 4:** S24'te senkron ve okuma geçti (gerçek sağlayıcılarla işlenmiş ders: özet, 27 kart, döküm).
+>   Telefondan yeni bir kaydı içe aktarıp gerçek sağlayıcılarla işletmek AI kredisi/kotası bekliyor.
+> - **Faz 5:** kayıt motoru (5.1) ADR-001'i, o da S24'teki 30 dk'lık ekran kapalı kayıt testini (0.10) bekliyor.
 > - **Faz 2:** AI kredisi/kotası bekliyor (`scripts/eval_cards.py --strict`, canlı test); ölçümden
 >   sonra `live-test-v2` cihazı iptal edilecek.
 > - Sıra: S24 denemeleri → `faz-3` ve `faz-4` etiketleri + push → Faz 2 ölçümü → Faz 5.

@@ -273,7 +273,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] Vitrin ekranı bütün token'ları ve bileşenleri gösteriyor; Türkçe glif satırı her kesitte eksiksiz (eksikse Bricolage Grotesque'e geçildi ve ADR yazıldı).
 - [x] Kontrast scripti geçiyor.
 - [ ] Ufuk geçişi telefonda 60 fps (Perf Monitor ile ölçüldü).
-- [ ] Gerçek sunucuyla QR eşleştirmesi çalışıyor.
+- [x] Gerçek sunucuyla QR eşleştirmesi çalışıyor. (S24, 2026-12-13)
 - [x] Lint kuralı ekranlarda sabit renk, font ve boşluk olmadığını doğruluyor.
 - [x] Vitrin ekranı küçük ekran, tablet ve en düşük API emülatöründe bozulmadan açılıyor.
 
@@ -298,7 +298,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Kabul kriterleri**
 - [ ] Kullanıcı gerçek bir ders kaydını içe aktarıyor; özet, tanımlar ve kartlar telefonda görünüyor.
-  - Emülatörde sahte sağlayıcılarla 4 dk ve 54 dk'lık kayıtlarla doğrulandı; gerçek sağlayıcılarla S24'te deneme kredi/kota ve yeni APK bekliyor.
+  - Emülatörde sahte sağlayıcılarla 4 dk ve 54 dk'lık kayıtlarla doğrulandı. S24'te gerçek sağlayıcılarla işlenmiş 54 dk'lık dersin özeti, kartları ve dökümü senkronla geldi ve okundu (2026-12-13); telefondan yeni bir kaydı içe aktarıp gerçek sağlayıcılarla işletmek AI kredisi/kotası bekliyor.
 - [x] Yükleme sırasında uygulama kapatılıp açılınca yükleme kaldığı yerden devam ediyor.
 - [x] İnternet yokken daha önce senkronlanmış oturum okunabiliyor.
 - [x] Maestro akışı emülatörde geçiyor.
