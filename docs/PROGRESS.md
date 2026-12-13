@@ -2,6 +2,18 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
+> **Kaldığımız yer (2026-12-13 akşamı).** Faz 2, 3 ve 4'ün işleri bitti; hiçbiri etiketlenmedi.
+> Son push `81adbd6`; sonrası (`273e745` … `c610dd9`) yerelde.
+> - **Faz 3:** S24'te QR ile eşleştirme ve ufuk geçişinde 60 fps ölçümü bekliyor. APK
+>   `E:\Android\retain-dev-arm64.apk` (Faz 4 modülleriyle yeniden derlendi), QR
+>   `E:\Android\pair-s24.png` (token içerir; eşleşince silinecek).
+> - **Faz 4:** gerçek bir ders kaydını gerçek sağlayıcılarla S24'te içe aktarıp kartları görmek bekliyor.
+> - **Faz 2:** AI kredisi/kotası bekliyor (`scripts/eval_cards.py --strict`, canlı test); ölçümden
+>   sonra `live-test-v2` cihazı iptal edilecek.
+> - Sıra: S24 denemeleri → `faz-3` ve `faz-4` etiketleri + push → Faz 2 ölçümü → Faz 5.
+> - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
+>   asla sahte worker bağlanmaz).
+
 ## Faz 4: Yürüyen iskelet (sürüyor)
 
 ### 2026-12-13
