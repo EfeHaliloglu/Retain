@@ -1,4 +1,4 @@
-import { archiveStatus, readChapters, readSourced, sourceStartMs } from './view';
+import { archiveStatus, buildTimeline, readChapters, readMeeting, readSourced, sourceStartMs } from './view';
 
 test('arşiv durumu: yükleme önce gelir', () => {
   expect(archiveStatus('ready', { kind: 'done' })).toEqual({ kind: 'ready' });
@@ -34,4 +34,44 @@ test('özet JSON bozuk alanlarda düşmez', () => {
   expect(readSourced([{ text: 'Nokta', source_ids: ['s001', 2] }, {}])).toEqual([
     { text: 'Nokta', sourceIds: ['s001'] },
   ]);
+});
+
+describe('buildTimeline', () => {
+  const seg = (idx: number, startMs: number) => ({ idx, startMs, text: `c${idx}` });
+  test('notlar zamanlarına göre cümlelerin arasına girer, zamansızlar başa', () => {
+    const out = buildTimeline(
+      [seg(0, 0), seg(1, 10_000), seg(2, 20_000)],
+      [
+        { id: 'a', atMs: 12_000, text: 'vizede çıkacak' },
+        { id: 'z', atMs: null, text: 'genel not' },
+      ],
+      [{ id: 'p', atMs: 25_000, contentMd: 'F=ma', uncertain: false }],
+    );
+    expect(out.map((e) => e.key)).toEqual(['nz', 's0', 's1', 'na', 's2', 'bp']);
+  });
+  test('döküm yoksa yalnızca notlar ve tahta notları', () => {
+    const out = buildTimeline(
+      [],
+      [{ id: 'n', atMs: null, text: 'x' }],
+      [{ id: 'b', atMs: null, contentMd: 'y', uncertain: true }],
+    );
+    expect(out.map((e) => e.kind)).toEqual(['board', 'note']);
+  });
+});
+
+describe('readMeeting', () => {
+  test('boş toplantı özeti null döner', () => {
+    expect(readMeeting(null)).toBeNull();
+    expect(readMeeting({ decisions: [], action_items: [], open_questions: [] })).toBeNull();
+  });
+  test('aksiyonlar sahip ve tarihle okunur', () => {
+    const m = readMeeting({
+      decisions: [{ text: 'Sürüm cuma çıkar', source_ids: ['s001'] }],
+      action_items: [{ task: 'Notları paylaş', owner: 'Ayşe', due: null, source_ids: [] }, { task: '' }],
+      open_questions: 'bozuk',
+    });
+    expect(m?.decisions).toHaveLength(1);
+    expect(m?.actions).toEqual([{ task: 'Notları paylaş', owner: 'Ayşe', due: null }]);
+    expect(m?.openQuestions).toEqual([]);
+  });
 });

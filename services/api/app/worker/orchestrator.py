@@ -133,7 +133,7 @@ def _advance(db: Session, s: StudySession) -> None:
             enqueue(db, s.id, "consolidate")
             return None
         waiting = False
-        for kind in ("cards", "quiz"):
+        for kind in ("cards", "quiz") if s.study_outputs else ():
             st = _state(states, kind)
             if st is None or st in ("queued", "running"):
                 waiting = True
@@ -143,6 +143,9 @@ def _advance(db: Session, s: StudySession) -> None:
         s.status = "verifying"
 
     if s.status == "verifying":
+        if not s.study_outputs:  # doğrulanacak kart ve soru yok
+            enqueue(db, s.id, "finalize", payload={"partial": False})
+            return None
         verify = _state(states, "verify")
         if verify is None or verify in ("queued", "running"):
             enqueue(db, s.id, "verify")

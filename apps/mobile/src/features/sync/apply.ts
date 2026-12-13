@@ -13,7 +13,7 @@
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
-import type { SyncPage } from '@/api/schemas';
+import type { SessionPackage, SyncPage } from '@/api/schemas';
 import { atomic } from '@/db/atomic';
 import * as schema from '@/db/schema';
 
@@ -110,6 +110,7 @@ async function write(db: AnyDb, p: SyncPage, now: Date): Promise<void> {
       mode: s.mode,
       sourceLang: s.source_lang,
       cardLangMode: s.card_lang_mode,
+      studyOutputs: s.study_outputs,
       status: s.status,
       live: s.live,
       recordedAt: dateOrNull(s.recorded_at),
@@ -211,6 +212,8 @@ async function write(db: AnyDb, p: SyncPage, now: Date): Promise<void> {
       updatedAt: date(n.updated_at),
       changeSeq: n.change_seq,
     })),
+    // Telefonda düzenlenip henüz gönderilmemiş not, sunucunun eski haliyle ezilmez.
+    eq(schema.notes.uploadState, 'uploaded'),
   );
 
   const removed = (entity: string) => p.deleted.filter((d) => d.entity === entity).map((d) => d.id);
@@ -254,27 +257,36 @@ async function setCursor(db: AnyDb, cursor: number): Promise<void> {
 }
 
 /** Oturum paketinden gelen dökümü yazar (oturum başına bir kez; eskisinin yerine). */
-export async function applyTranscript(
-  db: AnyDb,
-  sessionId: string,
-  segs: readonly {
-    idx: number;
-    start_ms: number;
-    end_ms: number;
-    text: string;
-    avg_logprob: number | null;
-  }[],
-): Promise<void> {
-  await db.delete(schema.transcriptSegs).where(eq(schema.transcriptSegs.sessionId, sessionId));
-  const rows = segs.map((s) => ({
-    sessionId,
-    idx: s.idx,
-    startMs: s.start_ms,
-    endMs: s.end_ms,
-    text: s.text,
-    avgLogprob: s.avg_logprob,
-  }));
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    await db.insert(schema.transcriptSegs).values(rows.slice(i, i + CHUNK));
-  }
+/** Oturum paketi (döküm ve tahta notları): senkron akışında olmayan, oturuma özel veriler. */
+export async function applyPackage(db: AnyDb, sessionId: string, pkg: SessionPackage, seq: number): Promise<void> {
+  await atomic(db, async (tx) => {
+    await tx.delete(schema.transcriptSegs).where(eq(schema.transcriptSegs.sessionId, sessionId));
+    const rows = pkg.transcript.map((s) => ({
+      sessionId,
+      idx: s.idx,
+      startMs: s.start_ms,
+      endMs: s.end_ms,
+      text: s.text,
+      avgLogprob: s.avg_logprob,
+    }));
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      await tx.insert(schema.transcriptSegs).values(rows.slice(i, i + CHUNK));
+    }
+    const at = new Map(pkg.images.map((img) => [img.id, img.at_ms]));
+    await tx.delete(schema.boardNotes).where(eq(schema.boardNotes.sessionId, sessionId));
+    if (pkg.board_notes.length) {
+      await tx.insert(schema.boardNotes).values(
+        pkg.board_notes.map((b) => ({
+          id: b.id,
+          sessionId,
+          boardImageId: b.board_image_id,
+          contentMd: b.content_md,
+          latex: b.latex,
+          uncertain: b.uncertain,
+          atMs: at.get(b.board_image_id) ?? null,
+        })),
+      );
+    }
+    await tx.update(schema.sessions).set({ packageSeq: seq }).where(eq(schema.sessions.id, sessionId));
+  });
 }

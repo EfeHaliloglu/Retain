@@ -99,6 +99,8 @@ class StudySession(Timestamps, Base):
     live: Mapped[bool] = mapped_column(Boolean, default=False)
     source_lang: Mapped[str] = mapped_column(String(8), default="auto")
     card_lang_mode: Mapped[str] = mapped_column(String(16), default="same")
+    # Kart ve test üretilsin mi? Toplantıda varsayılan kapalı (README §5.8).
+    study_outputs: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duration_ms: Mapped[int | None] = mapped_column(BigInteger)
     expected_segments: Mapped[int | None] = mapped_column(Integer)

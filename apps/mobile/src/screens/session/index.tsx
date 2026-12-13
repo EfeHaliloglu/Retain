@@ -8,7 +8,15 @@ import { asc, count, desc, eq } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isApiError } from '@/api/errors';
@@ -20,7 +28,16 @@ import { Body, BodyStrong, Caption, CardFront, Display, Title, UI } from '@/desi
 import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
 import { syncInBackground, useUploads } from '@/features/background';
 import { useStatusPoll } from '@/features/session/status-poll';
-import { isReady, readChapters, readFormulas, readSourced, sourceStartMs } from '@/features/session/view';
+import {
+  buildTimeline,
+  isReady,
+  readChapters,
+  readFormulas,
+  readMeeting,
+  readSourced,
+  sourceStartMs,
+  type TimelineEntry,
+} from '@/features/session/view';
 import { sessionUpload } from '@/features/upload/queue';
 import { fill, formatClock, formatDay, formatPercent, strings } from '@/i18n';
 
@@ -52,26 +69,20 @@ async function loadSession(id: string): Promise<Loaded> {
 }
 
 export function SessionScreen({ id }: { id: string }) {
-  const live = useLive<Loaded>(
-    ['sessions', 'upload_tasks', 'cards', 'courses'],
-    () => loadSession(id),
-    [id],
-    {
-      row: null,
-      tasks: [],
-      cards: 0,
-    },
-  );
+  const live = useLive<Loaded>(['sessions', 'upload_tasks', 'cards', 'courses'], () => loadSession(id), [id], {
+    row: null,
+    tasks: [],
+    cards: 0,
+  });
   if (!live.loaded) return <View style={styles.root} />;
   const { row, tasks, cards } = live.data;
   if (!row) return <NotFound />;
   const s = row.session;
   const sky = skyForDate(s.recordedAt ?? s.createdAt);
-  const meta = fill(t.meta, {
-    date: formatDay(s.recordedAt ?? s.createdAt),
-    min: Math.round((s.durationMs ?? 0) / 60_000),
-    cards,
-  });
+  // Kayıtsız oturumda (yalnızca not ya da fotoğraf) süre yazılmaz.
+  const meta = s.durationMs
+    ? fill(t.meta, { date: formatDay(s.recordedAt ?? s.createdAt), min: Math.round(s.durationMs / 60_000), cards })
+    : fill(t.metaQuiet, { date: formatDay(s.recordedAt ?? s.createdAt), cards });
   const header = {
     sky,
     title: s.title ?? strings.archive.untitled,
@@ -172,16 +183,20 @@ function Processing({
         )}
         {server && (
           <View style={styles.stages}>
-            {server.stages.map((st) => {
-              const complete = st.total > 0 && st.done >= st.total;
-              const label = (tp.stages as Record<string, string>)[st.key] ?? st.key;
-              return (
-                <View key={st.key} style={styles.stage}>
-                  <UI tone={complete ? 'accent' : st.done > 0 ? 'night' : 'muted'}>{label}</UI>
-                  {st.total > 1 && <Caption tone="muted">{`${st.done}/${st.total}`}</Caption>}
-                </View>
-              );
-            })}
+            {server.stages
+              // İşi olmayan aşama (sessiz oturumda döküm, fotoğrafsız oturumda tahta) gizlenir;
+              // yükleme bitmeden sayılar belli olmadığı için o sırada hepsi görünür.
+              .filter((st) => st.total > 0 || server.status === 'uploading')
+              .map((st) => {
+                const complete = st.total > 0 && st.done >= st.total;
+                const label = (tp.stages as Record<string, string>)[st.key] ?? st.key;
+                return (
+                  <View key={st.key} style={styles.stage}>
+                    <UI tone={complete ? 'accent' : st.done > 0 ? 'night' : 'muted'}>{label}</UI>
+                    {st.total > 1 && <Caption tone="muted">{`${st.done}/${st.total}`}</Caption>}
+                  </View>
+                );
+              })}
           </View>
         )}
         {server?.eta_seconds != null && !failed && (
@@ -225,7 +240,9 @@ async function loadContent(id: string) {
     .from(schema.transcriptSegs)
     .where(eq(schema.transcriptSegs.sessionId, id))
     .orderBy(asc(schema.transcriptSegs.startMs));
-  const content: Content = { summary: summary ?? null, concepts, cards, segs };
+  const notes = await db.select().from(schema.notes).where(eq(schema.notes.sessionId, id));
+  const boards = await db.select().from(schema.boardNotes).where(eq(schema.boardNotes.sessionId, id));
+  const content: Content = { summary: summary ?? null, concepts, cards, segs, notes, boards };
   return content;
 }
 
@@ -234,15 +251,21 @@ type Content = {
   concepts: (typeof schema.concepts.$inferSelect)[];
   cards: (typeof schema.cards.$inferSelect)[];
   segs: (typeof schema.transcriptSegs.$inferSelect)[];
+  notes: (typeof schema.notes.$inferSelect)[];
+  boards: (typeof schema.boardNotes.$inferSelect)[];
 };
-const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [] };
-type Item =
-  { kind: 'text'; key: string; node: React.ReactNode } | { kind: 'seg'; key: string; startMs: number; text: string };
+const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [], notes: [], boards: [] };
+type Item = { kind: 'text'; key: string; node: React.ReactNode } | TimelineEntry;
 
 function SessionContent({ id, header }: { id: string; header: Header }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('summary');
-  const live = useLive(['summaries', 'concepts', 'cards', 'transcript_segs'], () => loadContent(id), [id], EMPTY);
+  const live = useLive(
+    ['summaries', 'concepts', 'cards', 'transcript_segs', 'notes', 'board_notes'],
+    () => loadContent(id),
+    [id],
+    EMPTY,
+  );
   // Sekme çubuğu listenin ilk öğesi: `stickyHeaderIndices` onu kayarken üstte tutar.
   const bar: Item = {
     kind: 'text',
@@ -266,6 +289,8 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
             <Caption tone="muted">{formatClock(item.startMs)}</Caption>
             <Body style={styles.segText}>{item.text}</Body>
           </View>
+        ) : item.kind === 'note' || item.kind === 'board' ? (
+          <Embedded item={item} />
         ) : item.key === '__tabs' ? (
           item.node
         ) : (
@@ -273,6 +298,21 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
         )
       }
     />
+  );
+}
+
+/** Dökümde gömülü kullanıcı notu (lamba rengi kenar) ve tahta notu (çiy rengi kenar). */
+function Embedded({ item }: { item: Extract<TimelineEntry, { kind: 'note' | 'board' }> }) {
+  const label = item.kind === 'note' ? t.yourNote : t.board;
+  return (
+    <View style={styles.seg}>
+      <Caption tone="muted">{item.atMs !== null ? formatClock(item.atMs) : ''}</Caption>
+      <View style={[styles.embedded, item.kind === 'note' ? styles.noteEdge : styles.boardEdge]}>
+        <Caption tone={item.kind === 'note' ? 'attention' : 'accent'}>{label}</Caption>
+        <Body selectable>{item.text}</Body>
+        {item.kind === 'board' && item.uncertain && <Caption tone="muted">{t.uncertain}</Caption>}
+      </View>
+    </View>
   );
 }
 
@@ -321,6 +361,29 @@ function buildItems(tab: Tab, c: Content): Item[] {
       const points = readSourced(c.summary.keyPoints);
       const formulas = readFormulas(c.summary.formulas);
       const out: Item[] = [text('tldr', <Body>{c.summary.tldr}</Body>)];
+      const meeting = readMeeting(c.summary.meeting);
+      if (meeting) {
+        const section = (key: string, title: string, lines: string[]) => {
+          if (!lines.length) return;
+          out.push(text(key, <Title>{title}</Title>));
+          lines.forEach((line, i) => out.push(text(`${key}${i}`, <Body>{`• ${line}`}</Body>)));
+        };
+        section(
+          'dec',
+          t.decisions,
+          meeting.decisions.map((d) => d.text),
+        );
+        section(
+          'act',
+          t.actions,
+          meeting.actions.map((a) => [a.task, a.owner, a.due].filter(Boolean).join(' — ')),
+        );
+        section(
+          'oq',
+          t.openQuestions,
+          meeting.openQuestions.map((q) => q.text),
+        );
+      }
       if (chapters.length) {
         out.push(text('ch', <Title>{t.chapters}</Title>));
         chapters.forEach((ch, i) => {
@@ -384,14 +447,11 @@ function buildItems(tab: Tab, c: Content): Item[] {
           </Slab>,
         ),
       );
-    case 'transcript':
-      if (!c.segs.length) return [text('empty', <Body tone="muted">{t.noTranscript}</Body>)];
-      return c.segs.map((s) => ({
-        kind: 'seg',
-        key: `s${s.idx}`,
-        startMs: s.startMs,
-        text: s.text,
-      }));
+    case 'transcript': {
+      const timeline = buildTimeline(c.segs, c.notes, c.boards);
+      if (!timeline.length) return [text('empty', <Body tone="muted">{t.noTranscript}</Body>)];
+      return timeline;
+    }
   }
 }
 
@@ -475,4 +535,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   segText: { flex: 1 },
+  embedded: { flex: 1, gap: space.xs, paddingLeft: space.md, borderLeftWidth: 2 },
+  noteEdge: { borderLeftColor: color.lamp },
+  boardEdge: { borderLeftColor: color.dew },
 });

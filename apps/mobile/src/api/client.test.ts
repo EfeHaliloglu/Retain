@@ -105,6 +105,7 @@ test('eşleştirme QR içeriği', () => {
 function sessionFixture() {
   return {
     card_lang_mode: 'source',
+    study_outputs: true,
     change_seq: 3,
     course_id: null,
     created_at: '2026-12-13T08:00:00Z',

@@ -28,6 +28,9 @@ const log = createLogger('upload');
 type SessionRow = typeof schema.sessions.$inferSelect;
 type CourseRow = typeof schema.courses.$inferSelect;
 type RecordingRow = typeof schema.recordings.$inferSelect;
+type PhotoRow = typeof schema.boardPhotos.$inferSelect;
+export type NoteItem = { id: string; atMs: number | null; text: string };
+export type BookmarkItem = { id: string; atMs: number; note: string | null };
 
 /** Sunucuya giden işler. Hata `ApiError` olarak fırlar (`retryable` geçici olanı söyler). */
 export type Transport = {
@@ -35,6 +38,10 @@ export type Transport = {
   putSession(session: SessionRow): Promise<void>;
   uploadImport(session: SessionRow, rec: RecordingRow, onProgress: (f: number) => void): Promise<void>;
   uploadSegment(session: SessionRow, rec: RecordingRow, onProgress: (f: number) => void): Promise<void>;
+  uploadImage(session: SessionRow, photo: PhotoRow, onProgress: (f: number) => void): Promise<void>;
+  /** Oturumun bütün not listesi (sunucu listeyi toptan değiştirir). */
+  putNotes(session: SessionRow, notes: NoteItem[]): Promise<void>;
+  putBookmarks(session: SessionRow, bookmarks: BookmarkItem[]): Promise<void>;
   /** Sunucudaki yeni durum döner (`transcribing` …). */
   finalize(session: SessionRow, expectedSegments: number): Promise<SessionRow['status']>;
 };
@@ -70,7 +77,7 @@ export class UploadRunner {
     const tasks = await this.load();
     for (const t of tasks) {
       const r = recover(t);
-      if (r !== t) await this.save(r);
+      if (r !== t) await this.saveState(r);
     }
     await this.pump();
   }
@@ -88,7 +95,7 @@ export class UploadRunner {
     if (!online || was) return;
     for (const t of await this.load()) {
       const r = onReconnect(t);
-      if (r !== t) await this.save(r);
+      if (r !== t) await this.saveState(r);
     }
     await this.pump();
   }
@@ -97,7 +104,7 @@ export class UploadRunner {
   async retry(sessionId: string): Promise<void> {
     for (const t of await this.load(sessionId)) {
       const r = retryNow(t, true);
-      if (r !== t) await this.save(r);
+      if (r !== t) await this.saveState(r);
     }
     await this.pump();
   }
@@ -159,7 +166,7 @@ export class UploadRunner {
     if (this.online) {
       for (const t of pickNext(tasks, now)) {
         const s = started(t);
-        await this.save(s);
+        await this.saveState(s);
         const p: Promise<void> = this.run(s).finally(() => {
           this.inflight.delete(p);
           void this.pump();
@@ -175,12 +182,14 @@ export class UploadRunner {
   private async run(task: UploadTask): Promise<void> {
     try {
       await this.execute(task);
-      await this.save(succeeded(task));
+      // Yüklenirken liste değiştiyse (`seq` arttı) iş bitmedi: görev yeniden sıraya girer.
+      const [cur] = await this.db.select().from(schema.uploadTasks).where(eq(schema.uploadTasks.id, task.id));
+      await this.saveState(cur && cur.seq !== task.seq ? retryNow({ ...cur, state: 'pending' }) : succeeded(task));
     } catch (e) {
       const retryable = isApiError(e) ? e.retryable : true;
       const msg = isApiError(e) ? `${e.status ?? e.kind} ${e.code}` : e instanceof Error ? e.message : String(e);
       log.warn(`${task.kind} ${task.sessionId.slice(-6)}: ${msg}${retryable ? ' (yeniden denenecek)' : ''}`);
-      await this.save(failed(task, this.now(), msg, retryable));
+      await this.saveState(failed(task, this.now(), msg, retryable));
     } finally {
       this.progress.delete(task.id);
     }
@@ -211,6 +220,49 @@ export class UploadRunner {
           .update(schema.recordings)
           .set({ uploadState: 'uploaded' })
           .where(eq(schema.recordings.id, rec.id));
+        return;
+      }
+      case 'image': {
+        const [photo] = await this.db
+          .select()
+          .from(schema.boardPhotos)
+          .where(eq(schema.boardPhotos.id, task.ref ?? ''));
+        if (!photo) return; // fotoğraf silinmiş: gönderilecek bir şey yok
+        await this.transport.uploadImage(session, photo, onProgress);
+        await this.db
+          .update(schema.boardPhotos)
+          .set({ uploadState: 'uploaded' })
+          .where(eq(schema.boardPhotos.id, photo.id));
+        return;
+      }
+      case 'notes': {
+        const rows = await this.db.select().from(schema.notes).where(eq(schema.notes.sessionId, task.sessionId));
+        await this.transport.putNotes(
+          session,
+          rows.map((n) => ({ id: n.id, atMs: n.atMs, text: n.text })),
+        );
+        // Yalnızca gönderilen metin hâlâ aynıysa "yüklendi": arada düzenlenen not bekler.
+        for (const n of rows) {
+          await this.db
+            .update(schema.notes)
+            .set({ uploadState: 'uploaded' })
+            .where(and(eq(schema.notes.id, n.id), eq(schema.notes.text, n.text)));
+        }
+        return;
+      }
+      case 'bookmarks': {
+        const rows = await this.db
+          .select()
+          .from(schema.bookmarks)
+          .where(eq(schema.bookmarks.sessionId, task.sessionId));
+        await this.transport.putBookmarks(
+          session,
+          rows.map((b) => ({ id: b.id, atMs: b.atMs, note: b.note })),
+        );
+        await this.db
+          .update(schema.bookmarks)
+          .set({ uploadState: 'uploaded' })
+          .where(eq(schema.bookmarks.sessionId, task.sessionId));
         return;
       }
       case 'finalize': {
@@ -252,9 +304,12 @@ export class UploadRunner {
     return rows;
   }
 
-  private async save(t: UploadTask): Promise<void> {
-    const { id, ...rest } = t;
-    await this.db.update(schema.uploadTasks).set(rest).where(eq(schema.uploadTasks.id, id));
+  /** Görevin yalnızca durum alanları: `seq` (sürüm) eşzamanlı bir değişikliği ezmesin. */
+  private async saveState(t: UploadTask): Promise<void> {
+    await this.db
+      .update(schema.uploadTasks)
+      .set({ state: t.state, attempts: t.attempts, nextAt: t.nextAt, lastError: t.lastError })
+      .where(eq(schema.uploadTasks.id, t.id));
   }
 
   private emit(): void {

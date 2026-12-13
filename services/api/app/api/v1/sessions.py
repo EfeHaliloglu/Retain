@@ -55,7 +55,7 @@ from app.worker.queue import enqueue, requeue_failed
 router = APIRouter(prefix="/sessions", tags=["oturumlar"])
 
 # Kayıt bittikten sonra değiştirilemeyecek alanlar (işleme başladıysa sonucu bozar).
-_LOCKED_AFTER_FINALIZE = {"mode", "source_lang", "card_lang_mode", "live"}
+_LOCKED_AFTER_FINALIZE = {"mode", "source_lang", "card_lang_mode", "live", "study_outputs"}
 
 
 def get_session_or_404(db: Session, session_id: uuid.UUID) -> StudySession:
@@ -73,11 +73,16 @@ def put_session(
         raise Problem(422, "course_not_found", "Ders bulunamadı", f"course_id: {body.course_id}")
     s = db.get(StudySession, session_id)
     if s is None:
-        s = StudySession(id=session_id, status="recording", stats={}, **body.model_dump())
+        fields = body.model_dump()
+        if fields["study_outputs"] is None:
+            fields["study_outputs"] = body.mode != "meeting"
+        s = StudySession(id=session_id, status="recording", stats={}, **fields)
         db.add(s)
         response.status_code = 201
     else:
         data = body.model_dump(exclude_unset=True)
+        if "study_outputs" in data and data["study_outputs"] is None:
+            data["study_outputs"] = data.get("mode", s.mode) != "meeting"
         if s.finalized_at is not None:
             changed = {k for k in data.keys() & _LOCKED_AFTER_FINALIZE if getattr(s, k) != data[k]}
             if changed:
@@ -198,7 +203,8 @@ def _status(db: Session, s: StudySession) -> StatusOut:
         StageProgress(key="transcribe", done=transcribed, total=max(seg_total, seg_count)),
         StageProgress(key="board", done=img_done, total=img_total),
     ]
-    for kind in ("consolidate", "cards", "quiz", "verify"):
+    # Kart ve test kapalıysa (toplantı, README §5.8) o aşamalar hiç koşmaz; listede de yok.
+    for kind in ("consolidate", "cards", "quiz", "verify") if s.study_outputs else ("consolidate",):
         stages.append(StageProgress(key=kind, done=int(finished or kind in done_kinds), total=1))
     drafts = db.scalar(select(func.count()).where(Card.session_id == s.id, Card.status == "draft")) or 0
     error = s.error

@@ -7,19 +7,23 @@
  * geri çekilmeyle (2 s'den 5 dk'ya) kendiliğinden yeniden denenir; kalıcı hata (diğer 4xx)
  * kullanıcının "Tekrar dene"sini bekler.
  *
- * Sıra (oturum içinde): önce `session` (PUT), sonra ses (`import` ya da `segment`'ler `seq`
- * sırasıyla), en son `finalize`. Aynı anda en çok iki görev yüklenir.
+ * Sıra (oturum içinde): önce `session` (PUT), sonra içerik (`import`, `segment`'ler `seq`
+ * sırasıyla, `image`, `notes`, `bookmarks`), en son `finalize`. Aynı anda en çok iki görev yüklenir.
+ * `notes` ve `bookmarks` oturum başına tektir ve bütün listeyi gönderir; liste değişince görev
+ * yeniden `pending` olur ve `seq` (sürüm) artar.
  */
 
-export type TaskKind = 'session' | 'import' | 'segment' | 'finalize';
+export type TaskKind = 'session' | 'import' | 'segment' | 'image' | 'notes' | 'bookmarks' | 'finalize';
 export type TaskState = 'pending' | 'uploading' | 'uploaded' | 'failed';
 
 export type UploadTask = {
   id: string;
   sessionId: string;
   kind: TaskKind;
-  /** Ses parçalarında `seq`; diğerlerinde 0. */
+  /** Ses parçalarında `seq`; not ve işaret listesinde sürüm; diğerlerinde 0. */
   seq: number;
+  /** Fotoğraf görevinde fotoğrafın kimliği. */
+  ref: string | null;
   state: TaskState;
   attempts: number;
   /** Geri çekilmeden sonra yeniden denenebileceği an (ms). `failed` ve `null` ise kalıcı hata. */
@@ -42,6 +46,9 @@ const RANK: Record<TaskKind, number> = {
   session: 0,
   import: 1,
   segment: 1,
+  image: 1,
+  notes: 1,
+  bookmarks: 1,
   finalize: 2,
 };
 

@@ -127,6 +127,29 @@ def test_note_only_session(client: TestClient, auth: dict[str, str], run_jobs: A
     assert {sid_ for c in pkg.cards for sid_ in c.source_ids} <= {"n01", "n02"}
 
 
+def test_meeting_skips_cards_and_quiz_by_default(
+    client: TestClient, auth: dict[str, str], run_jobs: Any, llm: Any
+) -> None:
+    """README §5.8: toplantıda kart ve test varsayılan kapalı; açıkça istenirse üretilir."""
+    note = [{"id": str(uuid7()), "text": "Karar: sürüm cuma çıkacak. Ayşe notları paylaşacak."}]
+    off = new_session(client, auth, mode="meeting")
+    on = new_session(client, auth, mode="meeting", study_outputs=True)
+    for sid in (off, on):
+        client.put(f"/v1/sessions/{sid}/notes", headers=auth, json=[{**note[0], "id": str(uuid7())}])
+        client.post(f"/v1/sessions/{sid}/finalize", headers=auth, json={"expected_segments": 0})
+    run_jobs()
+    quiet, full = _package(client, auth, off), _package(client, auth, on)
+    assert quiet.session.status == "ready", quiet.session.error
+    assert quiet.session.study_outputs is False
+    assert quiet.summary is not None and quiet.cards == [] and quiet.quiz_items == []
+    stages = client.get(f"/v1/sessions/{off}/status", headers=auth).json()["stages"]
+    assert "cards" not in {st["key"] for st in stages}
+    assert full.session.study_outputs is True
+    _assert_grounded(full)
+    lecture = new_session(client, auth)
+    assert _package(client, auth, lecture).session.study_outputs is True
+
+
 def test_photo_only_session(client: TestClient, auth: dict[str, str], run_jobs: Any) -> None:
     sid = new_session(client, auth)
     for _ in range(2):

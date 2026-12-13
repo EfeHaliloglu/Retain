@@ -23,7 +23,9 @@ export const courses = sqliteTable('courses', {
   id: text('id').primaryKey(),
   title: text('title').notNull(),
   defaultLang: text('default_lang').notNull(),
-  glossary: json<string[]>('glossary').notNull().default(sql`'[]'`),
+  glossary: json<string[]>('glossary')
+    .notNull()
+    .default(sql`'[]'`),
   glyph: text('glyph'),
   archived: bool('archived').notNull().default(false),
   createdAt: ts('created_at').notNull(),
@@ -32,14 +34,7 @@ export const courses = sqliteTable('courses', {
 });
 
 export type SessionStatus =
-  | 'recording'
-  | 'uploading'
-  | 'transcribing'
-  | 'generating'
-  | 'verifying'
-  | 'ready'
-  | 'partial'
-  | 'failed';
+  'recording' | 'uploading' | 'transcribing' | 'generating' | 'verifying' | 'ready' | 'partial' | 'failed';
 
 export const sessions = sqliteTable(
   'sessions',
@@ -50,16 +45,22 @@ export const sessions = sqliteTable(
     mode: text('mode').notNull(),
     sourceLang: text('source_lang').notNull(),
     cardLangMode: text('card_lang_mode').notNull(),
+    /** Kart ve test üretilsin mi (toplantıda varsayılan kapalı, README §5.8). */
+    studyOutputs: bool('study_outputs').notNull().default(true),
     status: text('status').$type<SessionStatus>().notNull(),
     live: bool('live').notNull().default(false),
     recordedAt: ts('recorded_at'),
     durationMs: integer('duration_ms'),
     expectedSegments: integer('expected_segments'),
     error: text('error'),
-    stats: json<Record<string, unknown>>('stats').notNull().default(sql`'{}'`),
+    stats: json<Record<string, unknown>>('stats')
+      .notNull()
+      .default(sql`'{}'`),
     createdAt: ts('created_at').notNull(),
     updatedAt: ts('updated_at').notNull(),
     changeSeq: integer('change_seq').notNull().default(0),
+    /** Oturum paketinin (döküm, tahta notları) alındığı `change_seq`; farklıysa yeniden alınır. */
+    packageSeq: integer('package_seq'),
   },
   (t) => [index('sessions_course_idx').on(t.courseId, t.recordedAt)],
 );
@@ -250,8 +251,11 @@ export const uploadTasks = sqliteTable(
   {
     id: text('id').primaryKey(),
     sessionId: sessionRef(),
-    kind: text('kind').$type<'session' | 'import' | 'segment' | 'finalize'>().notNull(),
+    kind: text('kind').$type<import('@/features/upload/queue').TaskKind>().notNull(),
+    /** Ses parçasında `seq`; not ve işaret listesinde sürüm (her değişiklikte artar). */
     seq: integer('seq').notNull().default(0),
+    /** Fotoğraf görevinde `board_photos.id`. */
+    ref: text('ref'),
     state: text('state').$type<'pending' | 'uploading' | 'uploaded' | 'failed'>().notNull().default('pending'),
     attempts: integer('attempts').notNull().default(0),
     nextAt: integer('next_at'),
@@ -267,7 +271,8 @@ export const boardPhotos = sqliteTable(
     id: text('id').primaryKey(),
     sessionId: sessionRef(),
     uri: text('uri').notNull(),
-    atMs: integer('at_ms').notNull(),
+    /** Kayıt sırasındaki an; bağımsız (yalnızca fotoğraf) oturumda `null`. */
+    atMs: integer('at_ms'),
     uploadState: uploadState(),
   },
   (t) => [index('board_photos_session_idx').on(t.sessionId)],
@@ -283,6 +288,23 @@ export const bookmarks = sqliteTable(
     uploadState: uploadState(),
   },
   (t) => [index('bookmarks_session_idx').on(t.sessionId)],
+);
+
+/** Tahta notları (görsel modelin fotoğraftan çıkardığı Markdown). Senkron akışında yok; oturum
+ * paketinden dökümle birlikte gelir (README §8.5, Faz 5.10). */
+export const boardNotes = sqliteTable(
+  'board_notes',
+  {
+    id: text('id').primaryKey(),
+    sessionId: sessionRef(),
+    boardImageId: text('board_image_id').notNull(),
+    contentMd: text('content_md').notNull(),
+    latex: json<string[]>('latex').notNull(),
+    uncertain: bool('uncertain').notNull().default(false),
+    /** Fotoğrafın kayıttaki anı; bağımsız fotoğrafta `null`. */
+    atMs: integer('at_ms'),
+  },
+  (t) => [index('board_notes_session_idx').on(t.sessionId)],
 );
 
 /** Ders programı (S10). `weekday`: 1 Pazartesi … 7 Pazar; dakikalar gün başından. */

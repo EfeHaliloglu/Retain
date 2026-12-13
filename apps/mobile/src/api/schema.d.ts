@@ -693,6 +693,8 @@ export interface components {
              * @enum {string}
              */
             status: "recording" | "uploading" | "transcribing" | "generating" | "verifying" | "ready" | "partial" | "failed";
+            /** Study Outputs */
+            study_outputs: boolean;
             /** Title */
             title: string | null;
             /**
@@ -752,6 +754,8 @@ export interface components {
              * @default auto
              */
             source_lang: string;
+            /** Study Outputs */
+            study_outputs?: boolean | null;
             /** Title */
             title?: string | null;
         };

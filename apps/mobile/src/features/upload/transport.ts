@@ -8,6 +8,7 @@ import { unwrap, type Api, type Connection } from '@/api/client';
 import { ApiError, fromProblem } from '@/api/errors';
 import { sessionSchema } from '@/api/schemas';
 
+import type { SessionMode } from './enqueue';
 import type { Transport } from './runner';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -73,7 +74,8 @@ export function createTransport(api: Api, conn: Connection): Transport {
           params: { path: { session_id: s.id } },
           body: {
             course_id: s.courseId,
-            mode: s.mode as 'lecture',
+            mode: s.mode as SessionMode,
+            study_outputs: s.studyOutputs,
             title: s.title,
             live: s.live,
             source_lang: s.sourceLang,
@@ -100,6 +102,27 @@ export function createTransport(api: Api, conn: Connection): Transport {
           duration_ms: String(rec.durationMs),
         },
         onProgress,
+      );
+    },
+    async uploadImage(s, photo, onProgress) {
+      const params: Record<string, string> = {};
+      if (photo.atMs !== null) params.at_ms = String(photo.atMs);
+      await upload(conn, `/v1/sessions/${s.id}/images/${photo.id}`, photo.uri, 'image/jpeg', params, onProgress);
+    },
+    async putNotes(s, notes) {
+      await unwrap(
+        api.PUT('/v1/sessions/{session_id}/notes', {
+          params: { path: { session_id: s.id } },
+          body: notes.map((n) => ({ id: n.id, at_ms: n.atMs, text: n.text })),
+        }),
+      );
+    },
+    async putBookmarks(s, bookmarks) {
+      await unwrap(
+        api.PUT('/v1/sessions/{session_id}/bookmarks', {
+          params: { path: { session_id: s.id } },
+          body: bookmarks.map((b) => ({ id: b.id, at_ms: b.atMs, note: b.note })),
+        }),
       );
     },
     async finalize(s, expectedSegments) {

@@ -21,6 +21,7 @@ function task(p: Partial<UploadTask> & Pick<UploadTask, 'kind'>): UploadTask {
     id: `t${n}`,
     sessionId: 's1',
     seq: 0,
+    ref: null,
     state: 'pending',
     attempts: 0,
     nextAt: null,

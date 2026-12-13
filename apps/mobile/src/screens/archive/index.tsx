@@ -106,6 +106,8 @@ export function ArchiveScreen() {
           <Display>{t.title}</Display>
           <View style={styles.actions}>
             <Button label={t.import} primary onPress={() => router.push('/import')} />
+            <Button label={t.note} onPress={() => router.push('/note')} />
+            <Button label={t.board} onPress={() => router.push('/board')} />
             <Button label={t.settings} onPress={() => router.push('/settings')} />
             {__DEV__ && <Button label={t.dev} onPress={() => router.push('/dev/menu')} />}
           </View>

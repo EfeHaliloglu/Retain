@@ -5,7 +5,7 @@ import * as schema from '@/db/schema';
 import { createTestDb } from '@/db/test-db';
 import type { AnyDb } from '@/features/sync/apply';
 
-import { audioMime, createLocalCourse, enqueueImport, titleFromFile } from './enqueue';
+import { audioMime, createLocalCourse, createQuietSession, enqueueImport, saveNote, titleFromFile } from './enqueue';
 import { UploadRunner, type Transport } from './runner';
 
 const SHA = 'a'.repeat(64);
@@ -13,6 +13,7 @@ const SHA = 'a'.repeat(64);
 type Call = string;
 function fakeTransport(script: Partial<Record<keyof Transport, (() => void)[]>> = {}) {
   const calls: Call[] = [];
+  const sentNotes: string[][] = [];
   const step = (name: keyof Transport) => {
     calls.push(name);
     script[name]?.shift()?.();
@@ -31,12 +32,22 @@ function fakeTransport(script: Partial<Record<keyof Transport, (() => void)[]>> 
     async uploadSegment() {
       step('uploadSegment');
     },
+    async uploadImage() {
+      step('uploadImage');
+    },
+    async putNotes(_s, notes) {
+      sentNotes.push(notes.map((n) => n.text));
+      step('putNotes');
+    },
+    async putBookmarks() {
+      step('putBookmarks');
+    },
     async finalize() {
       step('finalize');
       return 'transcribing';
     },
   };
-  return { t, calls };
+  return { t, calls, sentNotes };
 }
 
 /** Elle ilerleyen saat ve zamanlayıcı. */
@@ -212,6 +223,9 @@ test('aynı anda en çok iki yükleme', async () => {
     putSession: slow,
     uploadImport: slow,
     uploadSegment: slow,
+    uploadImage: slow,
+    putNotes: slow,
+    putBookmarks: slow,
     finalize: async () => 'transcribing',
   };
   const r = new UploadRunner(db, t);
@@ -244,4 +258,55 @@ test('ses türü ve başlık dosyadan', () => {
   expect(audioMime('ders.bin', 'audio/x-m4a')).toBe('audio/x-m4a');
   expect(audioMime('belge.pdf', 'application/pdf')).toBeNull();
   expect(titleFromFile('fizik1_ders1_full.m4a')).toBe('fizik1 ders1 full');
+});
+
+test('yalnızca not ve fotoğraf: oturum, içerik, en son finalize', async () => {
+  const id = await createQuietSession(db, {
+    courseId: null,
+    title: null,
+    mode: 'lecture',
+    sourceLang: 'tr',
+    note: 'Vizede çıkacak: kilogramın tanımı',
+    photoUris: ['file:///p1.jpg', 'file:///p2.jpg'],
+    now: 1000,
+  });
+  const { t, calls, sentNotes } = fakeTransport();
+  const r = new UploadRunner(db, t);
+  await r.start();
+  await r.idle();
+  expect(calls[0]).toBe('putSession');
+  expect(calls.at(-1)).toBe('finalize');
+  expect(calls.filter((c) => c === 'uploadImage')).toHaveLength(2);
+  expect(sentNotes).toEqual([['Vizede çıkacak: kilogramın tanımı']]);
+  const photos = await db.select().from(schema.boardPhotos).where(eq(schema.boardPhotos.sessionId, id));
+  expect(photos.every((p) => p.uploadState === 'uploaded' && p.atMs === null)).toBe(true);
+  expect((await db.select().from(schema.notes))[0].uploadState).toBe('uploaded');
+});
+
+test('not listesi yüklenirken yeni not eklenirse liste yeniden gönderilir', async () => {
+  const id = await importOne();
+  await db.update(schema.uploadTasks).set({ state: 'uploaded' }).where(eq(schema.uploadTasks.sessionId, id));
+  await saveNote(db, id, { atMs: 60_000, text: 'ilk' }, 2000);
+  let added = false;
+  const { t: base, sentNotes } = fakeTransport();
+  const t: Transport = {
+    ...base,
+    async putNotes(s, notes) {
+      await base.putNotes(s, notes);
+      // İlk gönderim sürerken (yanıt gelmeden) kullanıcı ikinci notu yazıyor.
+      if (!added) {
+        added = true;
+        await saveNote(db, id, { atMs: 120_000, text: 'ikinci' }, 3000);
+      }
+    },
+  };
+  const r = new UploadRunner(db, t);
+  await r.start();
+  await r.idle();
+  await r.pump();
+  await r.idle();
+  expect(sentNotes.at(-1)?.sort()).toEqual(['ikinci', 'ilk']);
+  const [task] = await db.select().from(schema.uploadTasks).where(eq(schema.uploadTasks.kind, 'notes'));
+  expect(task.state).toBe('uploaded');
+  expect((await db.select().from(schema.notes)).every((n) => n.uploadState === 'uploaded')).toBe(true);
 });

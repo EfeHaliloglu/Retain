@@ -56,7 +56,10 @@ export function SettingsScreen() {
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xxl }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xxl },
+      ]}
     >
       <Display>{t.title}</Display>
 
@@ -90,6 +93,15 @@ export function SettingsScreen() {
           note={t.reduceMotionNote}
           value={settings.reduceMotion}
           onChange={settings.setReduceMotion}
+        />
+      </Section>
+
+      <Section title={t.outputs}>
+        <Toggle
+          label={t.meetingStudy}
+          note={t.meetingStudyNote}
+          value={settings.meetingStudy}
+          onChange={settings.setMeetingStudy}
         />
       </Section>
     </ScrollView>

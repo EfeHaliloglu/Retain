@@ -4,7 +4,7 @@ import type { SyncPage } from '@/api/schemas';
 import * as schema from '@/db/schema';
 import { createTestDb } from '@/db/test-db';
 
-import { applySync, applyTranscript, getCursor, mergePages, type AnyDb } from './apply';
+import { applyPackage, applySync, getCursor, mergePages, type AnyDb } from './apply';
 
 const T = '2026-12-13T09:00:00Z';
 const empty: SyncPage = {
@@ -39,6 +39,7 @@ const session = (seq: number, status: 'transcribing' | 'ready' = 'ready') => ({
   live: false,
   source_lang: 'tr',
   card_lang_mode: 'same',
+  study_outputs: true,
   recorded_at: T,
   duration_ms: 3_240_000,
   expected_segments: null,
@@ -187,7 +188,7 @@ test('silinen oturum çocuklarıyla birlikte gider', async () => {
   expect(await getCursor(db)).toBe(8);
 });
 
-test('döküm oturum başına yeniden yazılır', async () => {
+test('oturum paketi döküm ve tahta notlarını yeniden yazar', async () => {
   await applySync(db, [{ ...empty, cursor: 2, courses: [course], sessions: [session(2)] }]);
   const seg = (idx: number) => ({
     idx,
@@ -196,7 +197,41 @@ test('döküm oturum başına yeniden yazılır', async () => {
     text: `cümle ${idx}`,
     avg_logprob: null,
   });
-  await applyTranscript(db, 's1', [seg(0), seg(1), seg(2)]);
-  await applyTranscript(db, 's1', [seg(0), seg(1)]);
+  const board = { id: 'b1', board_image_id: 'img1', content_md: '$F=ma$', latex: ['F=ma'], uncertain: false };
+  await applyPackage(
+    db,
+    's1',
+    { transcript: [seg(0), seg(1), seg(2)], board_notes: [board], images: [{ id: 'img1', at_ms: 1500, sha256: 'x' }] },
+    2,
+  );
+  await applyPackage(
+    db,
+    's1',
+    { transcript: [seg(0), seg(1)], board_notes: [board], images: [{ id: 'img1', at_ms: 1500, sha256: 'x' }] },
+    3,
+  );
   expect(await db.select().from(schema.transcriptSegs)).toHaveLength(2);
+  const notes = await db.select().from(schema.boardNotes);
+  expect(notes).toHaveLength(1);
+  expect(notes[0].atMs).toBe(1500);
+  expect((await db.select().from(schema.sessions))[0].packageSeq).toBe(3);
+});
+
+test('telefonda bekleyen not düzenlemesi senkronla ezilmez', async () => {
+  await applySync(db, [{ ...empty, cursor: 2, courses: [course], sessions: [session(2)] }]);
+  const note = (text: string, seq: number) => ({
+    id: 'n1',
+    session_id: 's1',
+    at_ms: 1000,
+    text,
+    updated_at: T,
+    change_seq: seq,
+  });
+  await applySync(db, [{ ...empty, cursor: 3, notes: [note('sunucu', 3)] }]);
+  await db
+    .update(schema.notes)
+    .set({ text: 'telefonda düzeltildi', uploadState: 'pending' })
+    .where(eq(schema.notes.id, 'n1'));
+  await applySync(db, [{ ...empty, cursor: 4, notes: [note('sunucu eski', 4)] }]);
+  expect((await db.select().from(schema.notes))[0].text).toBe('telefonda düzeltildi');
 });

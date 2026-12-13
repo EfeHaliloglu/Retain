@@ -10,7 +10,7 @@ import type { AnyDb } from '@/features/sync/apply';
 import { sha256Hex } from '@/lib/hash';
 import { uuid7 } from '@/lib/uuid7';
 
-import { audioMime, enqueueImport, titleFromFile } from './enqueue';
+import { audioMime, enqueueImport, titleFromFile, type SessionMode } from './enqueue';
 
 export class ImportError extends Error {
   constructor(readonly code: 'unsupported_type' | 'copy_failed') {
@@ -62,6 +62,8 @@ export async function importPicked(
   picked: Picked,
   opts: {
     courseId: string | null;
+    mode?: SessionMode;
+    studyOutputs?: boolean;
     sourceLang: string;
     onHashProgress?: (f: number) => void;
   },
@@ -88,6 +90,8 @@ export async function importPicked(
   return enqueueImport(db, {
     sessionId,
     courseId: opts.courseId,
+    mode: opts.mode,
+    studyOutputs: opts.studyOutputs,
     title: titleFromFile(picked.name),
     sourceLang: opts.sourceLang,
     uri: dest.uri,

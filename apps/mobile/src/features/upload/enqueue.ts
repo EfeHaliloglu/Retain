@@ -2,6 +2,8 @@
  * Yerel oturum ve yükleme görevleri (Faz 4.2): içe aktarılan dosya önce telefonda bir oturum olur,
  * ağ olmasa da arşivde görünür; kuyruk sunucuya sırayla taşır (`session → import → finalize`).
  */
+import { and, eq } from 'drizzle-orm';
+
 import { atomic } from '@/db/atomic';
 import * as schema from '@/db/schema';
 import type { AnyDb } from '@/features/sync/apply';
@@ -57,6 +59,10 @@ export function titleFromFile(name: string): string {
 export type ImportInput = {
   sessionId?: string;
   courseId: string | null;
+  /** Varsayılan `lecture`. */
+  mode?: SessionMode;
+  /** Kart ve test; verilmezse derste açık, toplantıda kapalı. */
+  studyOutputs?: boolean;
   title: string;
   sourceLang: string;
   uri: string;
@@ -78,7 +84,8 @@ export async function enqueueImport(db: AnyDb, input: ImportInput): Promise<stri
       id,
       courseId: input.courseId,
       title: input.title,
-      mode: 'lecture',
+      mode: input.mode ?? 'lecture',
+      studyOutputs: input.studyOutputs ?? input.mode !== 'meeting',
       sourceLang: input.sourceLang,
       cardLangMode: 'same',
       status: 'uploading',
@@ -129,6 +136,127 @@ export async function createLocalCourse(
     glyph: input.glyph ?? null,
     createdAt: at,
     updatedAt: at,
+  });
+  return id;
+}
+
+/** Oturumun not/işaret listesi değişti: listeyi gönderen görevi (yoksa açıp) yeniden sıraya koyar. */
+export async function enqueueList(db: AnyDb, sessionId: string, kind: 'notes' | 'bookmarks', now = Date.now()) {
+  const [task] = await db
+    .select()
+    .from(schema.uploadTasks)
+    .where(and(eq(schema.uploadTasks.sessionId, sessionId), eq(schema.uploadTasks.kind, kind)));
+  if (!task) {
+    await db.insert(schema.uploadTasks).values({ id: uuid7(), sessionId, kind, seq: 1, createdAt: now });
+    return;
+  }
+  await db
+    .update(schema.uploadTasks)
+    .set({
+      seq: task.seq + 1,
+      state: task.state === 'uploading' ? 'uploading' : 'pending',
+      attempts: 0,
+      nextAt: null,
+      lastError: null,
+    })
+    .where(eq(schema.uploadTasks.id, task.id));
+}
+
+export type NoteDraft = { id?: string; atMs: number | null; text: string };
+
+/** Not ekler ya da düzenler (`id` verilirse), sonra listeyi kuyruğa koyar. */
+export async function saveNote(db: AnyDb, sessionId: string, draft: NoteDraft, now = Date.now()): Promise<string> {
+  const id = draft.id ?? uuid7(now);
+  const at = new Date(now);
+  await db
+    .insert(schema.notes)
+    .values({ id, sessionId, atMs: draft.atMs, text: draft.text, uploadState: 'pending', updatedAt: at })
+    .onConflictDoUpdate({
+      target: schema.notes.id,
+      set: { text: draft.text, atMs: draft.atMs, uploadState: 'pending', updatedAt: at },
+    });
+  await enqueueList(db, sessionId, 'notes', now);
+  return id;
+}
+
+export async function deleteNote(db: AnyDb, sessionId: string, id: string, now = Date.now()): Promise<void> {
+  await db.delete(schema.notes).where(eq(schema.notes.id, id));
+  await enqueueList(db, sessionId, 'notes', now);
+}
+
+/** Fotoğraf: satır ve görev birlikte. `uri` uygulama klasöründe (silinmeyen) bir JPEG olmalı. */
+export async function addPhoto(
+  db: AnyDb,
+  sessionId: string,
+  photo: { uri: string; atMs: number | null },
+  now = Date.now(),
+): Promise<string> {
+  const id = uuid7(now);
+  await atomic(db, async (tx) => {
+    await tx.insert(schema.boardPhotos).values({ id, sessionId, uri: photo.uri, atMs: photo.atMs });
+    await tx.insert(schema.uploadTasks).values({ id: uuid7(now), sessionId, kind: 'image', ref: id, createdAt: now });
+  });
+  return id;
+}
+
+export type SessionMode = 'lecture' | 'meeting';
+
+/**
+ * Sessiz oturum (yalnızca not ve/veya fotoğraf, Faz 5.6, 5.9): oturum açılır, notlar ve fotoğraflar
+ * eklenir, `finalize` en son gider. Dönen: oturum kimliği.
+ */
+export async function createQuietSession(
+  db: AnyDb,
+  input: {
+    courseId: string | null;
+    title: string | null;
+    mode: SessionMode;
+    studyOutputs?: boolean;
+    sourceLang: string;
+    note: string | null;
+    photoUris: string[];
+    now?: number;
+  },
+): Promise<string> {
+  const now = input.now ?? Date.now();
+  const id = uuid7(now);
+  const at = new Date(now);
+  await atomic(db, async (tx) => {
+    await tx.insert(schema.sessions).values({
+      id,
+      courseId: input.courseId,
+      title: input.title,
+      mode: input.mode,
+      studyOutputs: input.studyOutputs ?? input.mode !== 'meeting',
+      sourceLang: input.sourceLang,
+      cardLangMode: 'same',
+      status: 'uploading',
+      live: false,
+      recordedAt: at,
+      createdAt: at,
+      updatedAt: at,
+    });
+    const tasks: (typeof schema.uploadTasks.$inferInsert)[] = [
+      { id: uuid7(now), sessionId: id, kind: 'session', createdAt: now },
+    ];
+    if (input.note?.trim()) {
+      await tx.insert(schema.notes).values({
+        id: uuid7(now),
+        sessionId: id,
+        atMs: null,
+        text: input.note.trim(),
+        uploadState: 'pending',
+        updatedAt: at,
+      });
+      tasks.push({ id: uuid7(now), sessionId: id, kind: 'notes', seq: 1, createdAt: now });
+    }
+    for (const uri of input.photoUris) {
+      const photoId = uuid7(now);
+      await tx.insert(schema.boardPhotos).values({ id: photoId, sessionId: id, uri, atMs: null });
+      tasks.push({ id: uuid7(now), sessionId: id, kind: 'image', ref: photoId, createdAt: now });
+    }
+    tasks.push({ id: uuid7(now), sessionId: id, kind: 'finalize', createdAt: now });
+    await tx.insert(schema.uploadTasks).values(tasks);
   });
   return id;
 }

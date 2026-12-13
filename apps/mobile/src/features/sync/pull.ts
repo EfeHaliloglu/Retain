@@ -5,14 +5,14 @@
  *
  * Tetikleyiciler: uygulama ön plana gelince, işleme bitince ve arşivde aşağı çekip yenileyince.
  */
-import { and, eq, inArray, notExists } from 'drizzle-orm';
+import { and, inArray, isNull, ne, or } from 'drizzle-orm';
 
 import { unwrap, type Api } from '@/api/client';
-import { syncSchema, transcriptSchema, type SyncPage } from '@/api/schemas';
+import { packageSchema, syncSchema, type SyncPage } from '@/api/schemas';
 import * as schema from '@/db/schema';
 import { createLogger } from '@/lib/logger';
 
-import { applySync, applyTranscript, getCursor, type AnyDb } from './apply';
+import { applyPackage, applySync, getCursor, type AnyDb } from './apply';
 
 const log = createLogger('sync');
 const PAGE_LIMIT = 500;
@@ -29,7 +29,7 @@ export async function pullAll(api: Api, db: AnyDb): Promise<number> {
     cursor = page.cursor;
   }
   await applySync(db, pages);
-  await fetchMissingTranscripts(api, db);
+  await fetchPackages(api, db);
   const changed = pages.reduce(
     (n, p) => n + p.sessions.length + p.cards.length + p.summaries.length + p.concepts.length + p.deleted.length,
     0,
@@ -38,34 +38,30 @@ export async function pullAll(api: Api, db: AnyDb): Promise<number> {
   return changed;
 }
 
-async function fetchMissingTranscripts(api: Api, db: AnyDb): Promise<void> {
+/** İşlenmiş ama paketi (döküm, tahta notları) alınmamış ya da sonradan değişmiş oturumlar. */
+async function fetchPackages(api: Api, db: AnyDb): Promise<void> {
   const missing = await db
-    .select({ id: schema.sessions.id })
+    .select({ id: schema.sessions.id, seq: schema.sessions.changeSeq })
     .from(schema.sessions)
     .where(
       and(
         inArray(schema.sessions.status, ['ready', 'partial']),
-        notExists(
-          db
-            .select({ one: schema.transcriptSegs.idx })
-            .from(schema.transcriptSegs)
-            .where(eq(schema.transcriptSegs.sessionId, schema.sessions.id)),
-        ),
+        or(isNull(schema.sessions.packageSeq), ne(schema.sessions.packageSeq, schema.sessions.changeSeq)),
       ),
     );
-  for (const { id } of missing) {
+  for (const { id, seq } of missing) {
     try {
-      const pkg = transcriptSchema.parse(
+      const pkg = packageSchema.parse(
         await unwrap(
           api.GET('/v1/sessions/{session_id}', {
             params: { path: { session_id: id } },
           }),
         ),
       );
-      await applyTranscript(db, id, pkg.transcript);
+      await applyPackage(db, id, pkg, seq);
     } catch (e) {
-      // Döküm sonraki senkronda yeniden denenir; özet ve kartlar zaten yazıldı.
-      log.warn(`döküm alınamadı: ${id}`, e);
+      // Paket sonraki senkronda yeniden denenir; özet ve kartlar zaten yazıldı.
+      log.warn(`oturum paketi alınamadı: ${id}`, e);
     }
   }
 }

@@ -78,6 +78,8 @@ class SessionPut(BaseModel):
     live: bool = False
     source_lang: str = Field(default="auto", max_length=8)
     card_lang_mode: Literal["same", "tr", "bilingual"] = "same"
+    # Verilmezse derste açık, toplantıda kapalı (README §5.8).
+    study_outputs: bool | None = None
     recorded_at: datetime | None = None
 
 
@@ -85,6 +87,7 @@ class SessionOut(Out):
     id: uuid.UUID
     course_id: uuid.UUID | None
     mode: str
+    study_outputs: bool
     title: str | None
     status: SessionStatus
     live: bool

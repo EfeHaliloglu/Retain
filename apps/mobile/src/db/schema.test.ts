@@ -35,7 +35,7 @@ test('migration şemadaki bütün tabloları kuruyor', () => {
     .filter((v): v is Table => is(v, Table))
     .map((t) => getTableName(t));
   expect(new Set(inDb)).toEqual(new Set(inSchema));
-  expect(inSchema).toHaveLength(19); // README §6.2 + upload_tasks (Faz 4.3)
+  expect(inSchema).toHaveLength(20); // README §6.2 + upload_tasks (Faz 4.3) + board_notes (Faz 5.10)
 });
 
 test('oturum silinince içeriği de silinir; ders silinince oturum kalır', () => {

@@ -57,6 +57,7 @@ const sessionSchema = z.object({
   source_lang: z.string(),
   stats: json,
   status: z.enum(sessionStatuses),
+  study_outputs: z.boolean(),
   title: z.string().nullable(),
   updated_at: z.string(),
 }) satisfies z.ZodType<S['SessionOut']>;
@@ -160,7 +161,7 @@ export const statusSchema = z.object({
 export type SessionStatusOut = z.infer<typeof statusSchema>;
 
 /** Oturum paketinden yalnızca döküm: senkron akışında yok, oturum hazır olunca bir kez çekilir. */
-export const transcriptSchema = z.object({
+export const packageSchema = z.object({
   transcript: z.array(
     z.object({
       avg_logprob: z.number().nullable(),
@@ -170,7 +171,18 @@ export const transcriptSchema = z.object({
       text: z.string(),
     }),
   ),
-}) satisfies z.ZodType<Pick<S['SessionPackage'], 'transcript'>>;
+  board_notes: z.array(
+    z.object({
+      id: z.string(),
+      board_image_id: z.string(),
+      content_md: z.string(),
+      latex: z.array(z.string()),
+      uncertain: z.boolean(),
+    }),
+  ),
+  images: z.array(z.object({ id: z.string(), at_ms: z.number().nullable(), sha256: z.string() })),
+}) satisfies z.ZodType<Pick<S['SessionPackage'], 'transcript' | 'board_notes' | 'images'>>;
+export type SessionPackage = z.infer<typeof packageSchema>;
 
 /** `PUT /v1/sessions/{id}` ve `finalize` yanıtı. */
 export { sessionSchema };
