@@ -146,7 +146,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 ### 0.B İlk APK
 - [x] 0.5 *(EAS `preview` APK, kayıt keşfi ekranıyla)* "Merhaba Retain" ekranlı development build'i seçilen yolla üret. **M**
 - [ ] 0.6 **Durdur ve sor:** Kullanıcı APK'yı S24'e kursun ve açıldığını doğrulasın (Samsung'da "Bilinmeyen uygulamaları yükle" izni ve Otomatik Engelleyici / Auto Blocker kapalı olmalı). Kurulum adımlarını `docs/USER_GUIDE.md` taslağına not et. **S**
-- [ ] 0.6b Cihaz uyumluluğu temeli: aynı APK'nın en düşük desteklenen API seviyesindeki ve 16 KB sayfa boyutlu en güncel Android emülatöründe açıldığını doğrula; `docs/DEVICE_TESTS.md`'ye README §6.9 test matrisini kopyala. **M**
+- [x] 0.6b Cihaz uyumluluğu temeli: aynı APK'nın en düşük desteklenen API seviyesindeki ve 16 KB sayfa boyutlu en güncel Android emülatöründe açıldığını doğrula; `docs/DEVICE_TESTS.md`'ye README §6.9 test matrisini kopyala. **M**
 
 ### 0.C Kayıt keşfi (Plan A)
 - [x] 0.7 `src/features/recording/rotation.ts`: sessizlikte rotasyon kararını veren **saf fonksiyon** (README §6.3: 240 s eşiği, 700 ms sessizlik, gürültü tabanı +6 dB, 360 s üst sınırı). Sahte saat ve seviye dizileriyle Jest testleri. **M**
@@ -267,13 +267,15 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] 3.14 Ayarlar iskeleti (sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket). **S**
 - [x] 3.15 Cihaz uyumluluğu altyapısı (README §6.9): kenardan kenara çizim ve güvenli alanlar (`react-native-safe-area-context`), cihaz sınıfı ölçümü (düşük sınıfta statik gök), 320 dp genişlik ve tablet düzeni vitrin ekranında kontrol edilir. **M**
 
+> **Durum (2026-12-13):** Vitrin; 320/360 dp, tablet, %200 yazı, Türkçe, API 24 (2 GB) ve 16 KB sayfalı Android 37 emülatörlerinde denendi, bulunan hatalar düzeltildi (`docs/DEVICE_TESTS.md`). Gerçek sunucuyla eşleştirme emülatörde elle adresle geçti. QR'ı kamerayla okutmak ve ufuk geçişinin 60 fps ölçümü telefonda yapılacak.
+
 **Kabul kriterleri**
-- [ ] Vitrin ekranı bütün token'ları ve bileşenleri gösteriyor; Türkçe glif satırı her kesitte eksiksiz (eksikse Bricolage Grotesque'e geçildi ve ADR yazıldı).
+- [x] Vitrin ekranı bütün token'ları ve bileşenleri gösteriyor; Türkçe glif satırı her kesitte eksiksiz (eksikse Bricolage Grotesque'e geçildi ve ADR yazıldı).
 - [x] Kontrast scripti geçiyor.
 - [ ] Ufuk geçişi telefonda 60 fps (Perf Monitor ile ölçüldü).
 - [ ] Gerçek sunucuyla QR eşleştirmesi çalışıyor.
 - [x] Lint kuralı ekranlarda sabit renk, font ve boşluk olmadığını doğruluyor.
-- [ ] Vitrin ekranı küçük ekran, tablet ve en düşük API emülatöründe bozulmadan açılıyor.
+- [x] Vitrin ekranı küçük ekran, tablet ve en düşük API emülatöründe bozulmadan açılıyor.
 
 ---
 

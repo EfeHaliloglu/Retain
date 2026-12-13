@@ -31,10 +31,25 @@ Faz 2 açıkken başlandı (kullanıcı kararı; Faz 3, Faz 2'ye bağlı değil)
 **EAS geliştirme derlemesi**
 - İlk deneme (`961d6902`) Gradle daemon'ı düşerek başarısız oldu: 4 mimari (arm64, armv7, x86, x86_64) için Skia, worklets ve screens'in CMake derlemesi ücretsiz makinenin belleğini aştı. Çözüm: `development` profilinde `expo-build-properties` `buildArchs: ['arm64-v8a']` (yalnızca S24). Sürüm APK'sı evrensel kalır; emülatör testleri için ayrı profil gerekirse x86_64 eklenir.
 
+**Emülatör testleri (2026-12-13)**
+- Kurulum: Android SDK `E:\Android\Sdk` (komut satırı araçları, WHPX). AVD'ler: `retain37` (Android 37.2, 16 KB sayfa, 4 GB) ve `retain24` (API 24, 2 GB). Yerel derleme `./gradlew assembleDebug -PreactNativeArchitectures=x86_64`.
+- Windows yol sınırı: gesture-handler'ın nesne dosyası 331 karakter; SDK'daki CMake 3.22.1'in ninja 1.10'u uzun yolu açamıyor (`LongPathsEnabled` açık olsa da). CMake 4.1.2 Skia'nın `cmake_minimum_required(3.4.1)` satırını reddettiği için, yalnızca ninja 1.12.1'e geçildi (eski dosya `ninja.exe.orig`). Yalnızca bu makinenin SDK'sı; repo değişmedi.
+- EAS geliştirme derlemesi ikinci denemede ücretsiz planın 45 dakika sınırına takılıp iptal oldu. Telefon APK'sı yerelde arm64 olarak derleniyor.
+- Geçti: açılış (API 24 ve 16 KB), elle eşleştirme gerçek sunucuya (`GET /v1/me` 200), ayarlar, vitrin, ufuk geçişi, Türkçe arayüz (uygulama dili `cmd locale set-app-locales` ile), Türkçe glifler, düşük sınıfta statik gök (2 GB'ta 4 s arayla piksel farkı 0).
+- Bulunan ve düzeltilen hatalar (`1f107d0` ve sonrası):
+  - Anybody geniş 800'de uzun kelime ortadan bölünüyordu ("Design sh / owroom"): `Display` bölünme olursa küçülür; gökteki başlıklar `shrink` ile ufkun üstüne sığar.
+  - Sayaç 72 sp'de telefona sığmıyordu ("01:24:0 / 7"): tek satır, sığana kadar küçülür.
+  - %200 yazıda satırların üstü/altı kesiliyordu: Android 14+ ölçeği doğrusal değil (17 sp yazı ×2, 27 sp satır yüksekliği daha az). Büyük yazı ayarında sabit `lineHeight` bırakılır.
+  - Sekme adları kırpılıyordu ("Rec…"): sığana kadar küçülür.
+  - `Link asChild` Pressable'ın stil fonksiyonunu düşürüyordu (vitrindeki bağlantı görünmüyordu, geliştirici menüsü düğmeleri dolgusuzdu): `router.push`; ESLint kuralı eklendi.
+  - Eşleştirmede klavye kod alanını ve "Bağlan"ı örtüyordu: klavye açılınca ufuk çalışma durağına çıkar, zemin kayar.
+  - İngilizcede yüzde "%35" yazıyordu: `formatPercent`.
+- Ölçülmedi: emülatörde ufuk geçişi kare süresi ortanca 17 ms, %90'lık 21 ms (GPU öykünmesi ve debug derleme; kabul ölçütü değil, telefonda ölçülecek).
+
 **Açık (kabul kriterleri)**
-- Telefonda doğrulama yapılmadı: Skia, SVG, kamera, güvenli depo, SQLite, yerelleştirme, titreşim ve doğrusal gradyan yerel modül; mevcut geliştirme derlemesinde yoklar. Yeni `development` derlemesi gerekiyor (EAS).
-- Sonra: vitrinde Türkçe glif satırı ve sayaç rakamları, ufuk geçişi 60 fps (Perf Monitor), gerçek sunucuyla QR eşleştirmesi, küçük ekran / tablet / en düşük API emülatörü.
-- Yoğuşma animasyonu vitrinde henüz yok (README §8.11 sayıyor; Milestones 3.8 saymıyor). Yoğuşma yazılınca vitrine eklenecek.
+- QR'ı kamerayla okutmak (S24).
+- Ufuk geçişi telefonda 60 fps (Perf Monitor).
+- Yoğuşma animasyonu vitrinde yok (README §8.11 sayıyor; Milestones 8.1'de yazılacak).
 
 ## Faz 2: AI hattı (sürüyor)
 

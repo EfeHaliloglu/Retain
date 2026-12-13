@@ -9,8 +9,10 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -36,6 +38,12 @@ const allowCleartext = Constants.expoConfig?.extra?.allowCleartext === true;
 
 /** Eşleştirmede ufuk: seçim ekranında çok aşağıda, elle girişte form sığacak kadar yukarıda. */
 const STOP = { choose: 0.86, scan: 0.86, manual: 0.42, paired: horizon.record } as const;
+/**
+ * Elle girişte klavye açılınca ufuk çalışma durağına çıkar: zemin klavyenin üstünde alan bulur,
+ * gökteki başlık `shrink` ile küçülür. (API 24 emülatöründe klavye kod alanını ve "Bağlan"ı
+ * örtüyordu; sabit yükseklikli zeminde `KeyboardAvoidingView` tek başına yetmiyor.)
+ */
+const TYPING_STOP = horizon.study;
 /** Ufkun yükselişi görünsün diye geçişten önce beklenen süre. */
 const RISE_MS = 450;
 
@@ -53,13 +61,18 @@ export function PairingScreen() {
   const [token, setToken] = useState('');
   const scanned = useRef(false);
   const y = useSharedValue(height * STOP.choose);
+  const keyboard = useKeyboardOpen();
+  const stop = mode === 'manual' && keyboard ? TYPING_STOP : STOP[mode];
 
   useEffect(() => {
-    y.value = withSpring(height * STOP[mode], spring.horizon);
+    y.value = withSpring(height * stop, spring.horizon);
+  }, [stop, height, y]);
+
+  useEffect(() => {
     if (mode !== 'paired') return;
     const id = setTimeout(() => router.replace('/'), RISE_MS);
     return () => clearTimeout(id);
-  }, [mode, height, y]);
+  }, [mode]);
 
   const groundStyle = useAnimatedStyle(() => ({ top: y.value }));
   const skyStyle = useAnimatedStyle(() => ({ height: y.value }));
@@ -118,43 +131,58 @@ export function PairingScreen() {
 
       <Animated.View style={[styles.ground, { paddingBottom: insets.bottom + space.lg }, groundStyle]}>
         <Horizon busy={busy} />
-        <KeyboardAvoidingView behavior="padding" style={styles.groundContent}>
-          {busy && (
-            <View style={styles.row}>
-              <ActivityIndicator color={color.dew} />
-              <UI tone="muted">{t.checking}</UI>
-            </View>
-          )}
-          {problem && (
-            <Body tone="error" accessibilityLiveRegion="polite">
-              {t.problems[problem]}
-            </Body>
-          )}
-          {mode === 'manual' && (
-            <>
-              <Field label={t.address} hint={t.addressHint} value={address} onChangeText={setAddress} keyboardType="url" />
-              <Field label={t.token} hint={t.tokenHint} value={token} onChangeText={setToken} secure />
+        <KeyboardAvoidingView behavior="padding" style={styles.groundFill}>
+          <ScrollView contentContainerStyle={styles.groundContent} keyboardShouldPersistTaps="handled">
+            {busy && (
               <View style={styles.row}>
-                <GroundButton
-                  label={t.connect}
-                  primary
-                  disabled={busy}
-                  onPress={() => connect(() => parseManual(address, token))}
-                />
-                <GroundButton
-                  label={t.cancel}
-                  onPress={() => {
-                    setProblem(null);
-                    setMode('choose');
-                  }}
-                />
+                <ActivityIndicator color={color.dew} />
+                <UI tone="muted">{t.checking}</UI>
               </View>
-            </>
-          )}
+            )}
+            {problem && (
+              <Body tone="error" accessibilityLiveRegion="polite">
+                {t.problems[problem]}
+              </Body>
+            )}
+            {mode === 'manual' && (
+              <>
+                <Field label={t.address} hint={t.addressHint} value={address} onChangeText={setAddress} keyboardType="url" />
+                <Field label={t.token} hint={t.tokenHint} value={token} onChangeText={setToken} secure />
+                <View style={styles.row}>
+                  <GroundButton
+                    label={t.connect}
+                    primary
+                    disabled={busy}
+                    onPress={() => connect(() => parseManual(address, token))}
+                  />
+                  <GroundButton
+                    label={t.cancel}
+                    onPress={() => {
+                      setProblem(null);
+                      setMode('choose');
+                    }}
+                  />
+                </View>
+              </>
+            )}
+          </ScrollView>
         </KeyboardAvoidingView>
       </Animated.View>
     </View>
   );
+}
+
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
 }
 
 function Scanner({ onData, onCancel }: { onData: (data: string) => void; onCancel: () => void }) {
@@ -270,7 +298,8 @@ const styles = StyleSheet.create({
   sky: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: space.lg, gap: space.xl },
   actions: { gap: space.md, alignItems: 'flex-start' },
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: color.night.base },
-  groundContent: { flex: 1, padding: space.lg, gap: space.lg },
+  groundFill: { flex: 1 },
+  groundContent: { padding: space.lg, gap: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   skyButton: {
     minHeight: touch.min,
