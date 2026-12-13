@@ -81,7 +81,7 @@ def record_usage(db: Session, session_id: uuid.UUID | None, job: Job, usage: Usa
             job_id=job.id,
             provider=usage.provider,
             model=usage.model,
-            input_tokens=usage.input_tokens,
+            input_tokens=usage.input_tokens + usage.cache_write_tokens,  # sütun: önbellekten okunmayan
             output_tokens=usage.output_tokens,
             cache_read_tokens=usage.cache_read_tokens,
             audio_seconds=usage.audio_seconds,

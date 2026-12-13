@@ -32,7 +32,13 @@ def _client(api_key: str, *, beta: bool = False) -> Any:
     # Zaman aşımı şart: aksi halde takılan bir istek worker iş parçacığını süresiz bekletir.
     from google.genai import types
 
-    options = types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, api_version="v1beta" if beta else None)
+    # SDK'nın kendi yeniden denemesi kapalı: 429/503'te iş parçacığını dakikalarca tutuyor ve
+    # gövdedeki bekleme süresini (günlük kota: saatler) bilmiyor. Tekrarı kuyruk yapar (http.py).
+    options = types.HttpOptions(
+        timeout=REQUEST_TIMEOUT_MS,
+        api_version="v1beta" if beta else None,
+        retry_options=types.HttpRetryOptions(attempts=1),
+    )
     return genai.Client(api_key=api_key, http_options=options)
 
 

@@ -37,6 +37,44 @@ def test_check_classifies_status() -> None:
         check(400, {}, "bad")
 
 
+def test_retry_wait_read_from_body() -> None:
+    gemini = (
+        '{"error":{"message":"Rate limit exceeded for model gemini-4-hydrogen (limit: 20 requests per '
+        'day on Free Tier). Please retry in 23h16m38s or upgrade your tier","code":"too_many_requests"}}'
+    )
+    with pytest.raises(RetryLater) as e:
+        check(429, {}, gemini)
+    assert e.value.retry_after == 23 * 3600 + 16 * 60 + 38 and e.value.reason == "quota_exhausted"
+    with pytest.raises(RetryLater) as e:
+        check(429, {}, "Please retry in 12.5s.")
+    assert e.value.retry_after == 12.5 and e.value.reason == "rate_limited"
+    with pytest.raises(RetryLater) as e:
+        check(429, {}, '{"details":[{"@type":"google.rpc.RetryInfo","retryDelay":"34s"}]}')
+    assert e.value.retry_after == 34
+    with pytest.raises(RetryLater) as e:  # başlık gövdeden önce gelir; tavan 24 saat
+        check(429, {"retry-after": "5"}, "Please retry in 2h")
+    assert e.value.retry_after == 5
+    with pytest.raises(RetryLater) as e:
+        check(429, {}, "retry in 99h")
+    assert e.value.retry_after == 24 * 3600
+    with pytest.raises(RetryLater) as e:  # milisaniye tanınmaz: varsayılan
+        check(503, {}, "retry in 500ms")
+    assert e.value.retry_after == 30
+
+
+def test_billing_errors_wait_instead_of_failing() -> None:
+    msg = "400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing"
+    for status, text in ((400, msg), (402, ""), (429, "insufficient_quota")):
+        with pytest.raises(RetryLater) as e:
+            check(status, {}, text)
+        assert e.value.reason == ("billing" if status != 429 else "rate_limited")
+    with pytest.raises(RetryLater) as e:
+        check(400, {}, msg)
+    assert e.value.retry_after == 3600
+    with pytest.raises(ProviderRejected):
+        check(401, {}, "invalid x-api-key")
+
+
 def test_translate_sdk_style_errors() -> None:
     class SdkError(Exception):
         def __init__(self, status: int, headers: dict[str, str]):
@@ -200,7 +238,8 @@ def test_anthropic_generate_caches_transcript_and_uses_fallback() -> None:
         system="sys", blocks=["TRANSKRİPT", "görev"], schema=SourcedText, model="claude-sonnet-5-5"
     )
     assert r.output.text == "F=ma"
-    assert (r.usage.input_tokens, r.usage.output_tokens, r.usage.cache_read_tokens) == (150, 20, 900)
+    u = r.usage
+    assert (u.input_tokens, u.output_tokens, u.cache_read_tokens, u.cache_write_tokens) == (100, 20, 900, 50)
     assert plain.calls == [] and len(beta.calls) == 1
     kw = beta.calls[0]
     assert kw["fallbacks"] == "default" and kw["betas"] == ["server-side-fallback-2026-07-01"]

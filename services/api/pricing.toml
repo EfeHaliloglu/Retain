@@ -1,6 +1,8 @@
 # Retain maliyet tahmini için fiyatlar (README §5.1, §11). Kodda fiyat yoktur; burası tek kaynaktır.
 # Sağlayıcının güncel fiyat sayfasından güncelle. Birimler ABD doları.
-#   input_per_mtok / output_per_mtok / cache_read_per_mtok: milyon token başına
+#   input_per_mtok / output_per_mtok / cache_read_per_mtok / cache_write_per_mtok: milyon token
+#   başına (cache_write yoksa girdi fiyatı; Claude'da 5 dk önbellek yazma = 1,25× girdi)
+#   long_prompt_tokens + [models."x".long]: istem bu eşiği aşarsa istek bütünüyle `long` fiyatından
 #   audio_per_hour: ses saati başına (yazıya dökme)
 # Listede olmayan model 0 $ sayılır ve worker günlüğüne bir kez uyarı yazar.
 # Fiyatlar Aralık 2026 itibarıyladır.
@@ -10,16 +12,26 @@
 input_per_mtok = 4.00
 output_per_mtok = 20.00
 cache_read_per_mtok = 0.20
+cache_write_per_mtok = 5.00
 
 [models."claude-sonnet-5-5"]
 input_per_mtok = 2.00
 output_per_mtok = 10.00
 cache_read_per_mtok = 0.10
+cache_write_per_mtok = 2.50
 
 [models."claude-haiku-5-5"]
 input_per_mtok = 0.10
 output_per_mtok = 0.50
 cache_read_per_mtok = 0.01
+cache_write_per_mtok = 0.125
+long_prompt_tokens = 100000
+
+[models."claude-haiku-5-5".long]
+input_per_mtok = 0.50
+output_per_mtok = 2.50
+cache_read_per_mtok = 0.05
+cache_write_per_mtok = 0.625
 
 # --- Gemini (LLM_PROVIDER=gemini) ---
 # Ücretsiz katmanda 0. Ücretli katmana geçersen ai.google.dev/pricing'deki değerleri gir.

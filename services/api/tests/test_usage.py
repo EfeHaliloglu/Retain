@@ -33,6 +33,19 @@ def test_estimate_from_pricing_file(tmp_path: Path) -> None:
     assert pricing.estimate(Usage("x", "bilinmeyen", input_tokens=10**9), prices) == 0
 
 
+def test_cache_write_and_long_prompt_prices() -> None:
+    prices = pricing.load(get_settings().pricing_file)
+    sonnet = Usage("anthropic", "claude-sonnet-5-5", input_tokens=1000, cache_write_tokens=1_000_000)
+    assert pricing.estimate(sonnet, prices) == pytest.approx(2.50 + 0.002)
+    short = Usage("anthropic", "claude-haiku-5-5", input_tokens=50_000, cache_read_tokens=50_000)
+    assert pricing.estimate(short, prices) == pytest.approx((50_000 * 0.10 + 50_000 * 0.01) / 1e6)
+    long = Usage("anthropic", "claude-haiku-5-5", input_tokens=50_000, cache_read_tokens=50_001,
+                 output_tokens=1000)  # fmt: skip
+    assert pricing.estimate(long, prices) == pytest.approx(
+        (50_000 * 0.50 + 50_001 * 0.05 + 1000 * 2.50) / 1e6
+    )
+
+
 def test_repo_pricing_file_parses() -> None:
     prices = pricing.load(get_settings().pricing_file)
     assert prices["claude-sonnet-5-5"].output_per_mtok > 0

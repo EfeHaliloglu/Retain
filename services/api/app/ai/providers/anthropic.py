@@ -70,9 +70,10 @@ class AnthropicLLM:
         usage = Usage(
             "anthropic",
             getattr(resp, "model", model),
-            input_tokens=(u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", 0) or 0),
+            input_tokens=u.input_tokens or 0,
             output_tokens=u.output_tokens or 0,
             cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
+            cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
         )
         return LlmResult(output=output, usage=usage, raw=raw)
 

@@ -254,6 +254,32 @@ def test_transcribe_failure_then_retry(
     assert _package(client, auth, sid).session.status == "ready"
 
 
+def test_rejected_request_fails_without_retry(
+    client: TestClient, auth: dict[str, str], run_jobs: Any, ctx: Any, db: Session
+) -> None:
+    from app.ai.providers.http import ProviderRejected
+
+    class Rejecting:
+        name = "rejecting"
+        calls = 0
+
+        def transcribe(self, *a: Any, **k: Any) -> Any:
+            self.calls += 1
+            raise ProviderRejected(401, "invalid x-api-key")
+
+    ctx.stt = stt = Rejecting()
+    sid = new_session(client, auth)
+    upload_segment(client, auth, sid, 0)
+    client.post(f"/v1/sessions/{sid}/finalize", headers=auth, json={"expected_segments": 1})
+    run_jobs()
+    job = db.scalar(select(Job).where(Job.kind == "transcribe"))
+    assert job is not None and job.status == "failed" and "ProviderRejected" in (job.error or "")
+    assert stt.calls == 1  # tekrar denenmedi
+    s = db.get(StudySession, uuid.UUID(sid))
+    db.refresh(s)
+    assert s is not None and s.status == "failed"
+
+
 def test_quiz_failure_gives_partial(
     client: TestClient, auth: dict[str, str], run_jobs: Any, llm: Any
 ) -> None:

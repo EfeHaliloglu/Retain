@@ -26,7 +26,22 @@ class Price:
     input_per_mtok: float = 0.0
     output_per_mtok: float = 0.0
     cache_read_per_mtok: float = 0.0
+    cache_write_per_mtok: float | None = None  # yoksa girdi fiyatı
     audio_per_hour: float = 0.0
+    # İstem uzunluğu (girdi + önbellek okuma + yazma) eşiği aşarsa istek bütünüyle bu fiyattan
+    # sayılır (Claude Haiku 5.5: 100k token üstü).
+    long_prompt_tokens: int | None = None
+    long: Price | None = None
+
+
+def _price(vals: dict[str, object]) -> Price:
+    long = vals.pop("long", None)
+    threshold = vals.pop("long_prompt_tokens", None)
+    return Price(
+        **{k: float(v) for k, v in vals.items()},  # type: ignore[arg-type]
+        long_prompt_tokens=int(threshold) if threshold is not None else None,  # type: ignore[arg-type]
+        long=_price(dict(long)) if isinstance(long, dict) else None,
+    )
 
 
 @lru_cache
@@ -35,9 +50,7 @@ def load(path: Path) -> dict[str, Price]:
         log.warning("fiyat dosyası yok (%s); maliyetler 0 sayılacak", path)
         return {}
     data = tomllib.loads(path.read_text(encoding="utf-8"))
-    return {
-        name: Price(**{k: float(v) for k, v in vals.items()}) for name, vals in data.get("models", {}).items()
-    }
+    return {name: _price(dict(vals)) for name, vals in data.get("models", {}).items()}
 
 
 _warned: set[str] = set()
@@ -50,11 +63,16 @@ def estimate(usage: Usage, prices: dict[str, Price]) -> float:
             _warned.add(usage.model)
             log.warning("pricing.toml'da fiyat yok: %s (0 $ sayılıyor)", usage.model)
         return 0.0
-    # `input_tokens` önbellekten okunanları içermez (sağlayıcılar ayrı bildirir).
+    prompt = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+    if p.long is not None and p.long_prompt_tokens is not None and prompt > p.long_prompt_tokens:
+        p = p.long
+    write = p.input_per_mtok if p.cache_write_per_mtok is None else p.cache_write_per_mtok
+    # `input_tokens` önbellekten okunan ve önbelleğe yazılanları içermez (sağlayıcılar ayrı bildirir).
     return (
         usage.input_tokens * p.input_per_mtok
         + usage.output_tokens * p.output_per_mtok
         + usage.cache_read_tokens * p.cache_read_per_mtok
+        + usage.cache_write_tokens * write
     ) / 1_000_000 + usage.audio_seconds / 3600 * p.audio_per_hour
 
 

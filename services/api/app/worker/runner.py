@@ -24,6 +24,7 @@ from app import db as dbmod
 from app.ai import pricing
 from app.ai.providers import get_llm, get_stt
 from app.ai.providers.base import RetryLater
+from app.ai.providers.http import ProviderRejected
 from app.config import get_settings
 from app.models import Job
 from app.worker import queue
@@ -79,10 +80,10 @@ def run_one(db: Session, ctx: StageContext) -> Job | None:
         db.rollback()
         queue.postpone(db, job, e.retry_after, str(e))
         log.warning("iş ertelendi: %s (%s)", job.kind, e)
-    except StageError as e:
+    except (StageError, ProviderRejected) as e:
         db.rollback()
         job.attempts = queue.MAX_ATTEMPTS  # tekrar denemek düzeltmez
-        queue.fail(db, job, f"StageError: {e}")
+        queue.fail(db, job, f"{type(e).__name__}: {e}")
         log.error("iş kalıcı başarısız: %s: %s", job.kind, e)
     except Exception as e:
         db.rollback()

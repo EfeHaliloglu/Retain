@@ -28,13 +28,32 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - `uv run ruff check .`, `ruff format --check .`, `pyright`: temiz. `uv run pytest`: 82/82 (4 canlı test varsayılan koşuda seçilmez).
 - `eval_cards.py`, `verify.v1` ile üretilmiş iki canlı pakette: 4 dk bağlılık %43,8; 54 dk %87,2 (1 tekrar çifti; tekrar ayıklama o çalıştırmadan sonra eklendi). Atıf geçerliliği iki pakette de %100; arka yüz medyanı 7–9 kelime; Bloom hatırlama %50–52, anlama %33–38, uygulama %12–15.
 
+### 2026-12-13 (devam)
+
+**Engel: Gemini ücretsiz katman günlük kotası**
+- `verify.v2` ölçümü için iki canlı oturumda `regenerate cards` kuyruğa alındı; Gemini önce 503, sonra 429 döndü: `gemini-4-hydrogen` ücretsiz katmanda **günde 20 istek**, kota doldu ("retry in 23h16m"). Ölçüm yapılamadı; iki iş kuyrukta bekliyor, kota açılınca kendiliğinden koşacak.
+- 20 istek/gün ürün için de dar: 54 dk ders ~5–7 LLM çağrısı (özet, kart grupları, test grupları, doğrulama, tahta). Günde 3 ders ancak sığar; ölçüm denemeleri de aynı kotadan yer.
+
+**Düzeltildi (canlıda görüldü)**
+- `http.retry_after`: `retry-after` başlığı yoksa bekleme gövdeden okunuyor (`retry in 23h16m38s`, `retryDelay: "34s"`), tavan 24 saat; 1 saati aşan 429 `quota_exhausted`. Önceden iş 60 s'de bir boşuna deneniyordu.
+- Gemini SDK'nın kendi yeniden denemesi kapatıldı (`HttpRetryOptions(attempts=1)`): her işte iş parçacığını ~2 dk 503/429 döngüsünde tutuyordu. Canlı doğrulama: kota hatası 0,9 s'de `RetryLater(83573 s)`.
+- Test: `test_retry_wait_read_from_body`; pytest 83/83, ruff ve pyright temiz.
+- Maliyet (belgelerle karşılaştırıldı, platform.claude.com/docs pricing ve Haiku 5.5 sayfası): önbelleğe yazma artık ayrı sayılıyor (`Usage.cache_write_tokens`, `cache_write_per_mtok`: Opus 5.5 $5, Sonnet 5.5 $2,50, Haiku 5.5 $0,125). Haiku 5.5'in 100k token üstü istem kademesi (`long_prompt_tokens` + `[models."x".long]`: $0,50 / $2,50 / okuma $0,05 / yazma $0,625) eklendi; eşik aşılınca istek bütünüyle yüksek fiyattan. `usage_events.input_tokens` sütunu eskisi gibi yazma dahil (migration yok). Test: `test_cache_write_and_long_prompt_prices`; pytest 84/84.
+- Karar (kullanıcı): ölçüm ve Claude canlı testi Anthropic ile, maliyet için **bütün modeller `claude-haiku-5-5`** (akıllı, hızlı, görsel). Haiku 5.5'te sunucu tarafı yedek model yok; adaptör onu zaten düz uç noktadan çağırıyor.
+- Anahtar eklendi ama hesapta kredi yok: API "credit balance is too low" (400) döndü. Ölçüm yine yapılamadı.
+
+**Düzeltildi (canlıda görüldü)**
+- Kredi/fatura hatası (402 veya fatura ifadeli 4xx) artık `RetryLater(1 saat, billing)`: kredi yüklenince iş kendiliğinden sürer, hak düşmez. Canlıda doğrulandı.
+- `ProviderRejected` (geçersiz istek, hatalı anahtar) kuyrukta 5 kez yeniden deneniyordu; artık `StageError` gibi ilk denemede kalıcı başarısız. Testler: `test_billing_errors_wait_instead_of_failing`, `test_rejected_request_fails_without_retry`; pytest 86/86.
+
+**Karar (kullanıcı, 2026-12-13):** Ölçüm şimdilik bir kenara; Faz 2 açık kalırken Faz 3'e geçildi (Faz 3, Faz 2'ye bağlı değil). Anthropic hesabına kredi yüklenince bekleyen iki `regenerate` işi kendiliğinden koşar; sonra `eval_cards.py --strict` ile ölçülüp Faz 2 kapatılacak.
+
 **Kaldığım yer (Faz 2 kapanmadı, `faz-2` etiketi yok)**
 - `verify.v2` (bağlam satırları + netleştirilmiş prompt) yazıldı ve birim testi var, ama canlı oranı henüz ölçülmedi. Docker içindeki deneme betiği sonuç vermeden durduruldu (Gemini çağrısı uzun sürdü; o sırada zaman aşımı da yoktu). Önce yapılacak: Docker'ı yeniden derle, iki canlı oturumda (`01a26c41-…` 4 dk, `01a26c50-…` 54 dk) `regenerate cards` veya yeni bir `scripts/live_run.py` koşusu yap, `eval_cards.py --strict` ile bağlılığın %95'e çıkıp çıkmadığına bak.
 - %95'e ulaşmazsa sırayla dene: doğrulamayı `LLM_MODEL_FAST` yerine akıllı modelle yap; aynı kararı iki kez sor, uyuşmazsa `partial`; `cards.v1` prompt'una "her kartın bilgisi atıf yaptığı satırlarda tam olsun, özne dahil" kuralını ekle.
 - Claude canlı testi: `infra/.env`'e `ANTHROPIC_API_KEY` gerekiyor (kabul kriteri iki sağlayıcıyı da istiyor). Sonra `uv run pytest -m live -s`.
 - Kalan kabul kriterleri: işaret ve önemli not karşılama canlıda ölçülmedi (örnek kayıtta işaret yok; `test_live.py` not oturumunda kontrol ediyor). Bütçe aşımı ve doğru cevap konumu dengesi testlerle karşılandı.
 - Gemini fiyatları `pricing.toml`'da 0 (ücretsiz katman varsayımı); ücretli katmana geçilirse girilmeli.
-- Bilinen küçük konu: Anthropic önbelleğe yazma token'ları normal girdi fiyatıyla sayılıyor (gerçekte 1,25×).
 
 **Ortam notları**
 - Docker yığını (`db`, `api`, `worker`) çalışır halde bırakıldı; canlı oturumlar oradaki veritabanında. Test cihazları (`docker-test*`, `live-test*`) iptal edildi.

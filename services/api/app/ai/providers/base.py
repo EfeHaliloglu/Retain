@@ -29,6 +29,7 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
+    cache_write_tokens: int = 0  # `input_tokens`'a dahil değil; fiyatı farklı (Claude: 1,25×)
     audio_seconds: float = 0.0
 
 
