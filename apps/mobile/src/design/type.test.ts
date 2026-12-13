@@ -26,3 +26,12 @@ test('README §7.4 ölçeği', () => {
   }
   expect(type.timer.fontVariant).toEqual(['tabular-nums']);
 });
+
+test('büyük yazı ayarında sabit satır yüksekliği bırakılır', () => {
+  const { forFontScale } = jest.requireActual<typeof import('./type')>('./type');
+  const body = { fontSize: 17, lineHeight: 27 };
+  expect(forFontScale(body, 1)).toBe(body);
+  expect(forFontScale(body, 0.85)).toBe(body);
+  expect(forFontScale(body, 2)).toEqual({ fontSize: 17 });
+  expect(forFontScale({ fontSize: 17 }, 2)).toEqual({ fontSize: 17 });
+});

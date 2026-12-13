@@ -39,3 +39,11 @@ test('cihaz dili Türkçe değilse İngilizce', () => {
   expect(lang).toBe('en');
   expect(strings).toBe(en);
 });
+
+test('yüzde biçimi dile göre', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- mock sonrası yükleme
+  const { formatPercent } = require('./index') as typeof import('./index');
+  expect(formatPercent(0.35, 'tr')).toBe('%35');
+  expect(formatPercent(0.35, 'en')).toBe('35%');
+  expect(formatPercent(1, 'en')).toBe('100%');
+});

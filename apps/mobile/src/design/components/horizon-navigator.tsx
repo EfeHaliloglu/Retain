@@ -20,7 +20,7 @@ import { deviceClass } from '@/lib/device-class';
 import { duration, spring, useReducedMotion } from '../motion';
 import { tones } from '../text';
 import { color, horizon, space, touch, type HorizonStop } from '../tokens';
-import { type } from '../type';
+import { forFontScale, type } from '../type';
 import { Horizon } from './horizon';
 import { Sky } from './sky';
 
@@ -103,6 +103,7 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
   const wideStyle = useAnimatedStyle(() => ({ opacity: wide.value }));
   const narrowStyle = useAnimatedStyle(() => ({ opacity: 1 - wide.value }));
   const tone = { color: selected ? tones.night : tones.muted };
+  const { fontScale } = useWindowDimensions();
 
   return (
     <Pressable
@@ -114,12 +115,12 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
     >
       {/* İki statik kesit üst üste; genişlik animasyonu yok (README §7.4). */}
       <Animated.View style={[styles.tabLabel, narrowStyle]}>
-        <Text style={[type.tab, tone]} numberOfLines={1}>
+        <Text style={[forFontScale(type.tab, fontScale), tone]} numberOfLines={1} adjustsFontSizeToFit>
           {label}
         </Text>
       </Animated.View>
       <Animated.View style={[styles.tabLabel, wideStyle]}>
-        <Text style={[type.tabSelected, tone]} numberOfLines={1}>
+        <Text style={[forFontScale(type.tabSelected, fontScale), tone]} numberOfLines={1} adjustsFontSizeToFit>
           {label}
         </Text>
       </Animated.View>

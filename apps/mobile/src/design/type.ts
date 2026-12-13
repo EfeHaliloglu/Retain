@@ -30,3 +30,14 @@ export const type = {
 } as const satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
+
+/**
+ * Büyük yazı ayarında (font ölçeği > 1) sabit satır yüksekliği bırakılır. Android 14+ ölçeği
+ * doğrusal değil: %200'de 17 sp yazı iki katına çıkarken 27 sp satır yüksekliği daha az büyür
+ * ve harflerin üstü/altı kesilir (emülatörde görüldü). Fontun kendi satır aralığı kesmez.
+ */
+export function forFontScale<T extends TextStyle>(style: T, fontScale: number): T {
+  if (fontScale <= 1 || style.lineHeight === undefined) return style;
+  const { lineHeight: _drop, ...rest } = style;
+  return rest as T;
+}

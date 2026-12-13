@@ -1,4 +1,4 @@
-import { Link, Redirect, type Href } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,11 +25,15 @@ export default function Index() {
       <Display>{strings.dev.menuTitle}</Display>
       <Body tone="muted">{strings.dev.menuNote}</Body>
       {links.map((l) => (
-        <Link key={l.label} href={l.href} asChild>
-          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-            <UI>{l.label}</UI>
-          </Pressable>
-        </Link>
+        // `Link asChild`, Pressable'ın stil fonksiyonunu düşürüyor; yönlendirme elle.
+        <Pressable
+          key={l.label}
+          accessibilityRole="link"
+          onPress={() => router.push(l.href)}
+          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+        >
+          <UI>{l.label}</UI>
+        </Pressable>
       ))}
     </View>
   );

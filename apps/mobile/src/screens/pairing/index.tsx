@@ -24,7 +24,7 @@ import { Horizon, Sky, useSkyColors } from '@/design/components';
 import { spring } from '@/design/motion';
 import { Body, Caption, Display, UI } from '@/design/text';
 import { color, horizon, radius, space, touch } from '@/design/tokens';
-import { type } from '@/design/type';
+import { forFontScale, type } from '@/design/type';
 import { checkTransport, PairingError, parseManual, parseQr, type PairingProblem } from '@/features/pairing/pairing';
 import { strings } from '@/i18n';
 import { createLogger } from '@/lib/logger';
@@ -92,7 +92,9 @@ export function PairingScreen() {
     <View style={styles.root}>
       <Sky horizonY={y} />
       <Animated.View style={[styles.sky, { paddingTop: insets.top + space.xxl }, skyStyle]}>
-        <Display color={sky.text}>{t.title}</Display>
+        <Display color={sky.text} shrink>
+          {t.title}
+        </Display>
         {mode === 'choose' && (
           <View style={styles.actions}>
             <SkyButton label={t.scan} onPress={() => setMode('scan')} />
@@ -243,6 +245,7 @@ function Field({
   secure?: boolean;
   keyboardType?: 'default' | 'url';
 }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.field}>
       <Caption tone="muted">{label}</Caption>
@@ -256,7 +259,7 @@ function Field({
         autoCorrect={false}
         keyboardType={keyboardType}
         secureTextEntry={secure}
-        style={styles.input}
+        style={[styles.input, forFontScale(type.ui, fontScale)]}
       />
     </View>
   );
@@ -301,7 +304,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   field: { gap: space.xs },
   input: {
-    ...type.ui,
     color: color.chalk,
     minHeight: touch.min,
     paddingHorizontal: space.lg,

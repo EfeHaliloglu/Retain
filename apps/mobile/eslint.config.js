@@ -6,7 +6,14 @@ const expoConfig = require('eslint-config-expo/flat');
 // token'ları ve bileşenleriyle kullanır. Sıfır boşluk serbesttir.
 const SPACING_KEYS =
   '/^(margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/';
+// `Link asChild` + Pressable stil fonksiyonu: stil düşüyor (emülatörde görüldü). Yönlendirme
+// `router.push` ile yapılır.
+const noLinkAsChild = {
+  selector: 'JSXOpeningElement[name.name="Link"] > JSXAttribute[name.name="asChild"]',
+  message: '`Link asChild` Pressable stilini düşürüyor; `onPress={() => router.push(...)}` kullan.',
+};
 const designTokensOnly = [
+  noLinkAsChild,
   {
     selector: 'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
     message: "Hex renk yazma; `color` token'ını kullan (src/design/tokens.ts).",
@@ -33,6 +40,10 @@ module.exports = defineConfig([
   expoConfig,
   {
     ignores: ['dist/*'],
+  },
+  {
+    files: ['src/design/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', noLinkAsChild] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

@@ -4,7 +4,7 @@
  */
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { strings } from '@/i18n';
 
@@ -36,20 +36,23 @@ export function HorizonDemo() {
       busy={tab === 'archive'}
       sky={
         <View style={styles.sky}>
-          <Display color={sky.text}>{t.recordSky}</Display>
+          {/* Kısa ekranda (< 640 dp) gök içeriği sıkışır: başlık küçülür, düğmeler küçülmez (README §6.9). */}
+          <Display color={sky.text} shrink>
+            {t.recordSky}
+          </Display>
           {tab === 'record' && (
             <Sun live={live} label={live ? t.sunLive : t.sunIdle} onPress={() => setLive((v) => !v)} />
           )}
         </View>
       }
       ground={
-        <View style={styles.ground}>
+        <ScrollView contentContainerStyle={styles.ground}>
           <Caption tone="muted">{t.horizonHint}</Caption>
           <Title>{tab === 'study' ? t.studyGround : t.archiveGround}</Title>
           <Slab>
             <CardFront>{t.cardSample}</CardFront>
           </Slab>
-        </View>
+        </ScrollView>
       }
     />
   );

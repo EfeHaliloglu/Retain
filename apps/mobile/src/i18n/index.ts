@@ -24,4 +24,10 @@ function deviceLang(): Lang {
 
 export const lang: Lang = deviceLang();
 export const strings: Strings = lang === 'tr' ? tr : en;
+
+/** Yüzde, dile göre: Türkçe `%35`, İngilizce `35%`. */
+export function formatPercent(ratio: number, l: Lang = lang): string {
+  const n = Math.round(ratio * 100);
+  return l === 'tr' ? `%${n}` : `${n}%`;
+}
 export type { Strings };

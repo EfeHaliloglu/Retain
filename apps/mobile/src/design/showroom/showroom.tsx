@@ -3,13 +3,13 @@
  * bileşenler ve ufuk geçişine giriş. Faz 3'ün kabul kriteri bu ekrandır. Yalnızca geliştirmede.
  * Ham kesit adları ve hex değerleri burada görünür; bu yüzden ekran `src/design` altında yaşar.
  */
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { strings } from '@/i18n';
+import { formatPercent, strings } from '@/i18n';
 
 import { Horizon, Slab, Sun, useSkyColors } from '../components';
 import { fontAssets } from '../fonts';
@@ -78,8 +78,8 @@ export function Showroom() {
           </Slab>
         ))}
         <View style={[styles.skyNow, { backgroundColor: now.top }]}>
-          <Title color={now.text}>{t.skyNow}</Title>
           <View style={[styles.skyNowHorizon, { backgroundColor: now.horizon }]} />
+          <Title color={now.text}>{t.skyNow}</Title>
         </View>
       </Section>
 
@@ -118,7 +118,7 @@ export function Showroom() {
               onPress={() => setProgress(p)}
               style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
             >
-              <UI tone="sky">{`${t.horizonProgress} %${Math.round(p * 100)}`}</UI>
+              <UI tone="sky">{`${t.horizonProgress} ${formatPercent(p)}`}</UI>
             </Pressable>
           ))}
         </View>
@@ -146,11 +146,13 @@ export function Showroom() {
         </View>
       </Section>
 
-      <Link href="/dev/horizon" asChild>
-        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
-          <UI tone="sky">{t.openHorizon}</UI>
-        </Pressable>
-      </Link>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/dev/horizon')}
+        style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+      >
+        <UI tone="sky">{t.openHorizon}</UI>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -160,7 +162,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, gap: space.xxl },
   section: { gap: space.md },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  swatch: { width: 104, gap: space.xs },
+  swatch: { minWidth: 104, gap: space.xs },
   chip: { height: 48, borderRadius: radius.slab, borderWidth: 1, borderColor: color.night.glow },
   skyNow: { height: 120, justifyContent: 'flex-end', padding: space.lg, overflow: 'hidden', borderRadius: radius.slab },
   skyNowHorizon: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, opacity: 0.6 },

@@ -47,7 +47,7 @@ type Props = {
 };
 
 export function Sky({ horizonY, drift = false, still = deviceClass() === 'low', at }: Props) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, scale } = useWindowDimensions();
   const colors = useSkyColors(at);
   const reduced = useReducedMotion();
   const offset = useSharedValue(0);
@@ -76,7 +76,8 @@ export function Sky({ horizonY, drift = false, still = deviceClass() === 'low', 
   const cloudsY = useDerivedValue(() => [{ translateY: y.value * 0.12 }]);
 
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+    // Yoğunluk değişince (ekran yakınlaştırma) Skia tuvali eski ölçekte kalıyordu: yeniden kur.
+    <Canvas key={scale} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Rect x={0} y={0} width={width} height={skyHeight}>
         <LinearGradient start={vec(0, 0)} end={end} colors={[colors.top, colors.horizon]} />
       </Rect>
