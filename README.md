@@ -920,9 +920,11 @@ Sürrealist resim geleneğinde (Magritte, de Chirico) sık görülen bir paradok
 | Şafak | 05:00–10:00 | `#C9D6EA` → `#F2C7B8` |
 | Öğle | 10:00–15:00 | `#8FB6E0` → `#D7E6F2` |
 | İkindi | 15:00–19:00 | `#9DB4D6` → `#E8B77A` |
-| Akşam | 19:00–05:00 | `#4E4F86` → `#C98B7A` |
+| Akşam | 19:00–05:00 | `#4E4F86` → `#9F5541` |
 
 Ana ekrandaki gök, cihaz saatine göre bu dört palet arasında çok yavaş ve fark edilmeyecek kadar hafif yumuşar.
+
+Akşam ufku ilk taslakta `#C98B7A` idi; üst ucu koyu olduğu için akşam göğünde metin `chalk` ve `chalk` o ufukta 2,39:1 kalıyordu. Aynı tonun koyusu `#9F5541` (4,62:1) kullanılır. Paletler arası 45 dakikalık geçişlerde ara tonlar yüzünden gök metni en az 3:1'dir (WCAG büyük metin eşiği); bu yüzden gök üstünde doğrudan yalnızca büyük metin (`title` ve üstü) durur, küçük metin dolgulu bir yüzeyde (hap düğme) olur. Metin rengi (`ink` ya da `chalk`) gradyanın iki ucuna göre seçilir (`src/design/sky.ts`).
 
 **Kural:** Metin ve zemin çiftlerinin hepsi WCAG AA'yı (normal metin için en az 4,5:1) sağlar. `scripts/check_contrast.ts` bütün token çiftlerini denetler; geçemeyen değer ayarlanır.
 

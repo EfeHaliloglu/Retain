@@ -1,5 +1,10 @@
 import type { ExpoConfig } from 'expo/config';
 
+// Şifresiz HTTP (aynı Wi-Fi'da http://192.168.x.x:8000) yalnızca `development` profilinde
+// (README §10). EAS derlemede EAS_BUILD_PROFILE'ı verir; yerelde `expo start` geliştirmedir.
+const profile = process.env.EAS_BUILD_PROFILE;
+const allowCleartext = profile === undefined || profile === 'development';
+
 // Uygulama kimliği README §6.9'da sabitlendi: paket adı ilk kurulumdan sonra değişmez.
 const config: ExpoConfig = {
   name: 'Retain',
@@ -46,13 +51,24 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sharing',
-    'expo-build-properties',
+    ['expo-build-properties', { android: { usesCleartextTraffic: allowCleartext } }],
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Retain, sunucunun QR kodunu okumak ve tahtanın fotoğrafını çekmek için kamerayı kullanır.',
+        recordAudioAndroid: false,
+        barcodeScannerEnabled: true,
+      },
+    ],
+    'expo-secure-store',
+    'expo-sqlite',
   ],
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
   },
   extra: {
+    allowCleartext,
     eas: {
       projectId: "1e2febf8-7b48-4695-98ce-ea28d3174d1c",
     },

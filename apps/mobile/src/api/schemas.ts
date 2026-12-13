@@ -1,0 +1,147 @@
+/**
+ * Çalışma zamanı doğrulaması (Faz 3.12): telefona kalıcı yazılan veya akışı yöneten yanıtlar
+ * `zod` ile denetlenir. Şemalar üretilmiş tiplere bağlıdır (`satisfies z.ZodType<…>`); sunucu
+ * sözleşmesi değişip tipler yeniden üretilince burası derlenmez, böylece kopya kaymaz.
+ */
+import { z } from 'zod';
+
+import type { components } from './schema';
+
+type S = components['schemas'];
+
+const json = z.record(z.string(), z.unknown());
+
+export const meSchema = z.object({
+  device_id: z.string(),
+  device_name: z.string(),
+  limits: z.record(z.string(), z.number()),
+  providers: z.record(z.string(), z.string()),
+  server_version: z.string(),
+}) satisfies z.ZodType<S['Me']>;
+
+export const sessionStatuses = [
+  'recording',
+  'uploading',
+  'transcribing',
+  'generating',
+  'verifying',
+  'ready',
+  'partial',
+  'failed',
+] as const;
+
+const courseSchema = z.object({
+  archived: z.boolean(),
+  change_seq: z.number(),
+  created_at: z.string(),
+  default_lang: z.string(),
+  glossary: z.array(z.string()),
+  glyph: z.string().nullable(),
+  id: z.string(),
+  title: z.string(),
+  updated_at: z.string(),
+}) satisfies z.ZodType<S['CourseOut']>;
+
+const sessionSchema = z.object({
+  card_lang_mode: z.string(),
+  change_seq: z.number(),
+  course_id: z.string().nullable(),
+  created_at: z.string(),
+  duration_ms: z.number().nullable(),
+  error: z.string().nullable(),
+  expected_segments: z.number().nullable(),
+  id: z.string(),
+  live: z.boolean(),
+  mode: z.string(),
+  recorded_at: z.string().nullable(),
+  source_lang: z.string(),
+  stats: json,
+  status: z.enum(sessionStatuses),
+  title: z.string().nullable(),
+  updated_at: z.string(),
+}) satisfies z.ZodType<S['SessionOut']>;
+
+const cardSchema = z.object({
+  back: z.string(),
+  bloom: z.string(),
+  change_seq: z.number(),
+  concept_id: z.string().nullable(),
+  covers_bookmark: z.string().nullable(),
+  extra: z.string().nullable(),
+  front: z.string(),
+  id: z.string(),
+  origin: z.string(),
+  session_id: z.string(),
+  source_ids: z.array(z.string()),
+  status: z.string(),
+  type: z.string(),
+  updated_at: z.string(),
+  version: z.number(),
+}) satisfies z.ZodType<S['CardOut']>;
+
+const conceptSchema = z.object({
+  change_seq: z.number(),
+  definition: z.string(),
+  example: z.string().nullable(),
+  id: z.string(),
+  importance: z.number(),
+  session_id: z.string(),
+  source_ids: z.array(z.string()),
+  term: z.string(),
+}) satisfies z.ZodType<S['ConceptOut']>;
+
+const quizItemSchema = z.object({
+  answer_text: z.string().nullable(),
+  change_seq: z.number(),
+  correct_index: z.number().nullable(),
+  explanation: z.string(),
+  id: z.string(),
+  options: z.array(z.string()).nullable(),
+  prompt: z.string(),
+  session_id: z.string(),
+  source_ids: z.array(z.string()),
+  status: z.string(),
+  type: z.string(),
+}) satisfies z.ZodType<S['QuizItemOut']>;
+
+const summarySchema = z.object({
+  change_seq: z.number(),
+  chapters: z.array(json),
+  formulas: z.array(json),
+  key_points: z.array(json),
+  meeting: json.nullable(),
+  prompt_version: z.string(),
+  session_id: z.string(),
+  title: z.string(),
+  tldr: z.string(),
+}) satisfies z.ZodType<S['SummaryOut']>;
+
+const noteSchema = z.object({
+  at_ms: z.number().nullable(),
+  change_seq: z.number(),
+  id: z.string(),
+  session_id: z.string(),
+  text: z.string(),
+  updated_at: z.string(),
+}) satisfies z.ZodType<S['NoteOut']>;
+
+export const syncSchema = z.object({
+  cards: z.array(cardSchema),
+  concepts: z.array(conceptSchema),
+  courses: z.array(courseSchema),
+  cursor: z.number(),
+  deleted: z.array(z.object({ change_seq: z.number(), entity: z.string(), id: z.string() })),
+  has_more: z.boolean(),
+  notes: z.array(noteSchema),
+  quiz_items: z.array(quizItemSchema),
+  sessions: z.array(sessionSchema),
+  summaries: z.array(summarySchema),
+}) satisfies z.ZodType<S['SyncOut']>;
+
+/** Eşleştirme QR'ı (`python -m app.cli pair`): `{"v":1,"url":"…","token":"…"}`. */
+export const pairingPayloadSchema = z.object({
+  v: z.literal(1),
+  url: z.url({ protocol: /^https?$/ }),
+  token: z.string().min(20),
+});
+export type PairingPayload = z.infer<typeof pairingPayloadSchema>;

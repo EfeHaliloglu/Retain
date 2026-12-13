@@ -1,25 +1,29 @@
-import { Link, type Href } from 'expo-router';
+import { Link, Redirect, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Body, Display, UI } from '@/design/text';
 import { color, radius, space, touch } from '@/design/tokens';
-import { tr } from '@/i18n/tr';
+import { strings } from '@/i18n';
+import { useConnection } from '@/state/connection';
 
 // Asıl ilk ekran (eşleştirme, sonra Kayıt) Faz 3.13 ve Faz 4'te gelir. O zamana kadar açılış
 // geliştirici menüsüdür.
 const links: { href: Href; label: string }[] = [
-  { href: '/dev/showroom', label: tr.dev.showroom },
-  { href: '/dev/horizon', label: tr.dev.horizon },
-  { href: '/dev/recording-spike', label: tr.dev.recordingSpike },
+  { href: '/dev/showroom', label: strings.dev.showroom },
+  { href: '/dev/horizon', label: strings.dev.horizon },
+  { href: '/dev/recording-spike', label: strings.dev.recordingSpike },
+  { href: '/settings', label: strings.settings.title },
 ];
 
 export default function Index() {
   const insets = useSafeAreaInsets();
+  const status = useConnection((s) => s.status);
+  if (status === 'unpaired') return <Redirect href="/pair" />;
   return (
     <View style={[styles.root, { paddingTop: insets.top + space.xl }]}>
-      <Display>{tr.dev.menuTitle}</Display>
-      <Body tone="muted">{tr.dev.menuNote}</Body>
+      <Display>{strings.dev.menuTitle}</Display>
+      <Body tone="muted">{strings.dev.menuNote}</Body>
       {links.map((l) => (
         <Link key={l.label} href={l.href} asChild>
           <Pressable accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && styles.pressed]}>

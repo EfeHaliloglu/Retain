@@ -17,6 +17,8 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { deviceClass } from '@/lib/device-class';
+
 import { duration, motion, useReducedMotion } from '../motion';
 import { skyColorsFor, type SkyColors } from '../sky';
 
@@ -44,7 +46,7 @@ type Props = {
   at?: Date;
 };
 
-export function Sky({ horizonY, drift = false, still = false, at }: Props) {
+export function Sky({ horizonY, drift = false, still = deviceClass() === 'low', at }: Props) {
   const { width, height } = useWindowDimensions();
   const colors = useSkyColors(at);
   const reduced = useReducedMotion();

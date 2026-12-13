@@ -3,7 +3,7 @@
  * Azaltılmış hareket açıksa ufuk geçişi kısa çapraz geçişe, yoğuşma basit belirmeye döner,
  * bulutlar durur (`useReducedMotion`).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 export const spring = {
@@ -36,8 +36,24 @@ export const motion = {
   swipeThreshold: 96,
 } as const;
 
-/** Sistem "animasyonları kaldır" ayarını izler. */
+// Uygulama içi "Azaltılmış hareket" ayarı (README §8.10): sistem ayarına ek olarak zorlar.
+let forced = false;
+const listeners = new Set<() => void>();
+
+export function setForceReducedMotion(value: boolean): void {
+  if (forced === value) return;
+  forced = value;
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+/** Sistem "animasyonları kaldır" ayarını ve uygulama içi ayarı izler. */
 export function useReducedMotion(): boolean {
+  const force = useSyncExternalStore(subscribe, () => forced);
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -48,5 +64,5 @@ export function useReducedMotion(): boolean {
       sub.remove();
     };
   }, []);
-  return reduced;
+  return reduced || force;
 }

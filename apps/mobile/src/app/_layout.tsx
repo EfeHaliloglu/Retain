@@ -1,22 +1,34 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { createQueryClient } from '@/api/query';
 import { useDatabaseMigrations } from '@/db/client';
 import { fontAssets } from '@/design/fonts';
 import { Body, Caption } from '@/design/text';
 import { color, space } from '@/design/tokens';
-import { tr } from '@/i18n/tr';
+import { strings } from '@/i18n';
+import { useConnection } from '@/state/connection';
+import '@/state/settings'; // ayarları yükler ve titreşim/hareket tercihlerini uygular
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const [queryClient] = useState(createQueryClient);
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const db = useDatabaseMigrations();
-  const ready = (fontsLoaded || !!fontError) && (db.success || !!db.error);
+  const connection = useConnection((s) => s.status);
+  const hydrate = useConnection((s) => s.hydrate);
+  const ready =
+    (fontsLoaded || !!fontError) && (db.success || !!db.error) && connection !== 'loading';
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -29,17 +41,17 @@ export default function RootLayout() {
     return (
       <View style={styles.error}>
         <StatusBar style="light" />
-        <Body>{tr.boot.dbError}</Body>
+        <Body>{strings.boot.dbError}</Body>
         <Caption tone="muted">{db.error.message}</Caption>
       </View>
     );
   }
 
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }} />
-    </>
+    </QueryClientProvider>
   );
 }
 

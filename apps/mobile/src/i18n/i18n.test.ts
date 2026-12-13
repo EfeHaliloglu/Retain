@@ -26,3 +26,16 @@ test('README §7.10: orta nokta meta satırı ve düğmede ok yok', () => {
     expect([v, / · /.test(v) || /→\s*$/.test(v)]).toEqual([v, false]);
   }
 });
+
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'de' }] }));
+
+test('cihaz dili Türkçe değilse İngilizce', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- mock sonrası yükleme
+  const { pickLang, lang, strings } = require('./index') as typeof import('./index');
+  expect(pickLang(['tr'])).toBe('tr');
+  expect(pickLang(['TR'])).toBe('tr');
+  expect(pickLang(['de', 'tr'])).toBe('en');
+  expect(pickLang([])).toBe('en');
+  expect(lang).toBe('en');
+  expect(strings).toBe(en);
+});

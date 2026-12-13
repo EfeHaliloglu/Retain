@@ -37,6 +37,13 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/design/**', 'src/api/schema.d.ts', '**/*.test.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...designTokensOnly] },
+    rules: {
+      'no-restricted-syntax': ['error', ...designTokensOnly],
+      // Metin cihaz diline göre seçilir (README §6.9): ekranlar `strings`'i `@/i18n`'den alır.
+      'no-restricted-imports': [
+        'error',
+        { paths: ['@/i18n/tr', '@/i18n/en'].map((name) => ({ name, message: "`import { strings } from '@/i18n'` kullan." })) },
+      ],
+    },
   },
 ]);

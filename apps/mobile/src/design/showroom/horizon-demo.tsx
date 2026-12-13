@@ -6,7 +6,7 @@ import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { tr } from '@/i18n/tr';
+import { strings } from '@/i18n';
 
 import { HorizonNavigator, Slab, Sun, useSkyColors, type Tab } from '../components';
 import { Caption, CardFront, Display, Title } from '../text';
@@ -15,9 +15,9 @@ import { space } from '../tokens';
 type Key = 'record' | 'archive' | 'study';
 
 const tabs: readonly Tab<Key>[] = [
-  { key: 'record', label: tr.nav.record, stop: 'record' },
-  { key: 'archive', label: tr.nav.archive, stop: 'archive' },
-  { key: 'study', label: tr.nav.study, stop: 'study' },
+  { key: 'record', label: strings.nav.record, stop: 'record' },
+  { key: 'archive', label: strings.nav.archive, stop: 'archive' },
+  { key: 'study', label: strings.nav.study, stop: 'study' },
 ];
 
 export function HorizonDemo() {
@@ -25,7 +25,7 @@ export function HorizonDemo() {
   const [live, setLive] = useState(false);
   const focused = useIsFocused();
   const sky = useSkyColors();
-  const t = tr.showroom;
+  const t = strings.showroom;
 
   return (
     <HorizonNavigator

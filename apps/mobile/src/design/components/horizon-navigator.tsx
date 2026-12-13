@@ -15,6 +15,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { deviceClass } from '@/lib/device-class';
+
 import { duration, spring, useReducedMotion } from '../motion';
 import { tones } from '../text';
 import { color, horizon, space, touch, type HorizonStop } from '../tokens';
@@ -37,7 +39,7 @@ type Props<K extends string> = {
   busy?: boolean;
   /** Bulut akışı (yalnızca Kayıt ekranı odaktayken). */
   drift?: boolean;
-  /** Düşük sınıf cihaz: gök statik. */
+  /** Düşük sınıf cihaz: gök statik (varsayılan `deviceClass()`'tan). */
   still?: boolean;
 };
 
@@ -50,7 +52,7 @@ export function HorizonNavigator<K extends string>({
   progress,
   busy,
   drift,
-  still,
+  still = deviceClass() === 'low',
 }: Props<K>) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();

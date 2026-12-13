@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tr } from '@/i18n/tr';
+import { strings } from '@/i18n';
 
 import { Horizon, Slab, Sun, useSkyColors } from '../components';
 import { fontAssets } from '../fonts';
@@ -17,7 +17,7 @@ import { Icon, iconNames } from '../icons';
 import { Body, BodyStrong, Caption, CardFront, Display, Timer, Title, UI } from '../text';
 import { color, radius, skies, space, touch } from '../tokens';
 
-const t = tr.showroom;
+const t = strings.showroom;
 
 function flatColors(): [string, string][] {
   const out: [string, string][] = [];

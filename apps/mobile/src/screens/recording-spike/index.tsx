@@ -17,10 +17,10 @@ import {
   type SpikeStatus,
   type Strategy,
 } from '@/features/recording/spike-engine';
-import { tr } from '@/i18n/tr';
+import { strings } from '@/i18n';
 import { formatBytes, formatClock } from '@/lib/time';
 
-const t = tr.spike;
+const t = strings.spike;
 
 function buildConfig(strategy: Strategy, fast: boolean): SpikeConfig {
   return {

@@ -249,30 +249,30 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 **Amaç:** Ekran yazmadan önce görsel dili ve uygulamanın veri omurgasını kurmak. README §0 kural 5: bu faz bitmeden hiçbir ürün ekranı yazılmaz.
 
 ### 3.A Görsel dil
-- [ ] 3.1 `src/design/tokens.ts`: renkler, saat gökleri, boşluk ölçeği, köşe yarıçapları (README §7.3, §7.5). **S**
-- [ ] 3.2 `scripts/check_contrast.ts`: bütün metin/zemin çiftleri WCAG AA; geçemeyen değer düzeltilir. **S**
-- [ ] 3.3 `scripts/make-fonts.py`: Anybody ve Literata'dan statik kesitler (README §7.4); `expo-font` ile yükleme. **M**
-- [ ] 3.4 `type.ts` ve metin bileşenleri (`Display`, `Timer`, `Title`, `UI`, `CardFront`, `Body`, `Caption`). `tabular-nums` desteği kontrol edilir. **M**
-- [ ] 3.5 Görsel ilkel bileşenler: `Sky` (Skia gradyanı, cihaz saatine göre palet, 2–3 bulut yolu), `Horizon`, `Sun`, `Slab` (saat göğü şeridiyle), `HorizonNavigator` (ufuk yayla yükselir/alçalır, sekmeler statik kesitler arası çapraz geçişle). **L**
-- [ ] 3.6 `motion.ts` (yay ayarları, azaltılmış hareket kancası), `haptics.ts` (README §7.7 tablosu, ayardan kapatılabilir). **S**
-- [ ] 3.7 Kendi SVG ikon seti: güneş, yıldız, tire (not), tahta, damla, katmanlar. **M**
-- [ ] 3.8 `app/dev/showroom.tsx`: bütün token'lar, tip ölçeği ve Türkçe glif satırı ("ĞğŞşİıÇçÖöÜü — Işığın İzmir'deki ağır gölgesi"), bileşenler, ufuk geçişleri. **M**
-- [ ] 3.9 Lint koruması: `src/design` dışında hex renk, `fontFamily` ve sayısal boşluk sabitlerini yasaklayan ESLint kuralı (`no-restricted-syntax` veya küçük bir yerel kural). **S**
+- [x] 3.1 `src/design/tokens.ts`: renkler, saat gökleri, boşluk ölçeği, köşe yarıçapları (README §7.3, §7.5). **S**
+- [x] 3.2 `scripts/check_contrast.ts`: bütün metin/zemin çiftleri WCAG AA; geçemeyen değer düzeltilir. **S**
+- [x] 3.3 `scripts/make-fonts.py`: Anybody ve Literata'dan statik kesitler (README §7.4); `expo-font` ile yükleme. **M**
+- [x] 3.4 `type.ts` ve metin bileşenleri (`Display`, `Timer`, `Title`, `UI`, `CardFront`, `Body`, `Caption`). `tabular-nums` desteği kontrol edilir. **M**
+- [x] 3.5 Görsel ilkel bileşenler: `Sky` (Skia gradyanı, cihaz saatine göre palet, 2–3 bulut yolu), `Horizon`, `Sun`, `Slab` (saat göğü şeridiyle), `HorizonNavigator` (ufuk yayla yükselir/alçalır, sekmeler statik kesitler arası çapraz geçişle). **L**
+- [x] 3.6 `motion.ts` (yay ayarları, azaltılmış hareket kancası), `haptics.ts` (README §7.7 tablosu, ayardan kapatılabilir). **S**
+- [x] 3.7 Kendi SVG ikon seti: güneş, yıldız, tire (not), tahta, damla, katmanlar. **M**
+- [x] 3.8 `app/dev/showroom.tsx`: bütün token'lar, tip ölçeği ve Türkçe glif satırı ("ĞğŞşİıÇçÖöÜü — Işığın İzmir'deki ağır gölgesi"), bileşenler, ufuk geçişleri. **M**
+- [x] 3.9 Lint koruması: `src/design` dışında hex renk, `fontFamily` ve sayısal boşluk sabitlerini yasaklayan ESLint kuralı (`no-restricted-syntax` veya küçük bir yerel kural). **S**
 
 ### 3.B Veri omurgası
-- [ ] 3.10 `src/i18n/tr.ts`, `en.ts`; `tr-TR` büyük/küçük harf yardımcıları ve testleri (`i/İ`, `ı/I`). **S**
-- [ ] 3.11 Drizzle şeması (README §6.2; `notes`, `schedule_slots`, `ask_history` dahil) ve migration'lar. **M**
-- [ ] 3.12 API istemcisi: `openapi-fetch` + üretilmiş tipler + `zod` doğrulaması; React Query ve `zustand` kurulumu; `lib/uuid7.ts`, `lib/logger.ts`. **M**
-- [ ] 3.13 Eşleştirme ekranı (README §8.1): QR tarama (`expo-camera`) ve elle adres; token `expo-secure-store`'da; `GET /v1/me` ile doğrulama. Geliştirme profilinde şifresiz HTTP yalnızca `development` derlemesinde açık. **M**
-- [ ] 3.14 Ayarlar iskeleti (sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket). **S**
-- [ ] 3.15 Cihaz uyumluluğu altyapısı (README §6.9): kenardan kenara çizim ve güvenli alanlar (`react-native-safe-area-context`), cihaz sınıfı ölçümü (düşük sınıfta statik gök), 320 dp genişlik ve tablet düzeni vitrin ekranında kontrol edilir. **M**
+- [x] 3.10 `src/i18n/tr.ts`, `en.ts`; `tr-TR` büyük/küçük harf yardımcıları ve testleri (`i/İ`, `ı/I`). **S**
+- [x] 3.11 Drizzle şeması (README §6.2; `notes`, `schedule_slots`, `ask_history` dahil) ve migration'lar. **M**
+- [x] 3.12 API istemcisi: `openapi-fetch` + üretilmiş tipler + `zod` doğrulaması; React Query ve `zustand` kurulumu; `lib/uuid7.ts`, `lib/logger.ts`. **M**
+- [x] 3.13 Eşleştirme ekranı (README §8.1): QR tarama (`expo-camera`) ve elle adres; token `expo-secure-store`'da; `GET /v1/me` ile doğrulama. Geliştirme profilinde şifresiz HTTP yalnızca `development` derlemesinde açık. **M**
+- [x] 3.14 Ayarlar iskeleti (sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket). **S**
+- [x] 3.15 Cihaz uyumluluğu altyapısı (README §6.9): kenardan kenara çizim ve güvenli alanlar (`react-native-safe-area-context`), cihaz sınıfı ölçümü (düşük sınıfta statik gök), 320 dp genişlik ve tablet düzeni vitrin ekranında kontrol edilir. **M**
 
 **Kabul kriterleri**
 - [ ] Vitrin ekranı bütün token'ları ve bileşenleri gösteriyor; Türkçe glif satırı her kesitte eksiksiz (eksikse Bricolage Grotesque'e geçildi ve ADR yazıldı).
-- [ ] Kontrast scripti geçiyor.
+- [x] Kontrast scripti geçiyor.
 - [ ] Ufuk geçişi telefonda 60 fps (Perf Monitor ile ölçüldü).
 - [ ] Gerçek sunucuyla QR eşleştirmesi çalışıyor.
-- [ ] Lint kuralı ekranlarda sabit renk, font ve boşluk olmadığını doğruluyor.
+- [x] Lint kuralı ekranlarda sabit renk, font ve boşluk olmadığını doğruluyor.
 - [ ] Vitrin ekranı küçük ekran, tablet ve en düşük API emülatöründe bozulmadan açılıyor.
 
 ---
