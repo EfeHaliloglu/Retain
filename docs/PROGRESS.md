@@ -7,12 +7,40 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - **Faz 3:** S24'te QR ile eşleştirme geçti (QR dosyası silindi). Ufuk geçişinde 60 fps ölçümü bekliyor.
 > - **Faz 4:** S24'te senkron ve okuma geçti (gerçek sağlayıcılarla işlenmiş ders: özet, 27 kart, döküm).
 >   Telefondan yeni bir kaydı içe aktarıp gerçek sağlayıcılarla işletmek AI kredisi/kotası bekliyor.
-> - **Faz 5:** kayıt motoru (5.1) ADR-001'i, o da S24'teki 30 dk'lık ekran kapalı kayıt testini (0.10) bekliyor.
+> - **Faz 5:** kayıtsız kısımlar başladı (tahta fotoğrafı, yalnızca not, dökümde notlar, toplantı modu;
+>   emülatörde Maestro ile geçti). Kayıt motoru (5.1) ADR-001'i, o da S24'teki 30 dk'lık ekran
+>   kapalı kayıt testini (0.10) bekliyor. Asıl sunucu 0002 migration'ıyla güncellendi.
+> - **S24 için yeni APK gerekli:** Faz 5 iki yerel modül ekledi (`expo-image-picker`,
+>   `expo-image-manipulator`); eski APK'da "Not yaz" çalışır ama fotoğraf ekleme çalışmaz.
 > - **Faz 2:** AI kredisi/kotası bekliyor (`scripts/eval_cards.py --strict`, canlı test); ölçümden
 >   sonra `live-test-v2` cihazı iptal edilecek.
 > - Sıra: S24 denemeleri → `faz-3` ve `faz-4` etiketleri + push → Faz 2 ölçümü → Faz 5.
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
+
+## Faz 5: Yakalama (sürüyor)
+
+### 2026-12-13
+
+- **Kuyruk:** `image`, `notes`, `bookmarks` görevleri. Not ve işaret listesi oturum başına tek
+  görev, her değişiklikte sürümü (`seq`) artar; yükleme sürerken not eklenirse görev bitince yeniden
+  sıraya girer (testli). Senkron, telefonda bekleyen (`upload_state != uploaded`) notu ezmez.
+- **Ekranlar:** "Not yaz" ve "Tahtayı çek" tek bileşen (`screens/quiet`): 1–10 fotoğraf, kamera
+  ya da Android fotoğraf seçicisi (izin gerekmez); uzun kenar 2000 px, JPEG 0,8
+  (`features/upload/photos.ts`). Ders ve mod seçimi İçe aktar ile ortak (`screens/shared`).
+  Kayıt ekranı (5.3) gelene kadar girişler Arşiv'de.
+- **Oturum paketi:** döküm ve tahta notları `package_seq != change_seq` olunca yeniden alınır
+  (eskiden yalnızca döküm boşsa alınıyordu; yalnızca not oturumunda her senkronda istek gidiyordu).
+  Dökümde kullanıcı notu (lamba kenarı) ve tahta notu (çiy kenarı, küçük Markdown) zamanına göre
+  gömülü; zamansızlar başta.
+- **Toplantı modu:** Özet'te Kararlar, Aksiyonlar, Açık sorular. Sunucuda `sessions.study_outputs`
+  (alembic 0002): verilmezse derste açık, toplantıda kapalı; kapalıyken cards/quiz/verify koşmaz ve
+  durum ekranında görünmez. Telefonda Ayarlar → "Toplantıda kart ve test üret". README §5.8'deki
+  ayrı `meeting.v1.md` yerine mevcut `consolidate.v1.md`'nin mod kuralı kullanılıyor (aynı çıktı
+  şeması; ayrı istem gerekirse eval'le karar verilir).
+- **Doğrulama:** jest 103/103, pytest 87, ruff temiz, expo-doctor 20/20. Emülatörde (Android 17)
+  Maestro: `note-to-cards`, `board-to-cards` (3200 px fotoğraf sunucuya 2000×1250 ulaştı),
+  `import-to-cards` geçti.
 
 ## Faz 4: Yürüyen iskelet (sürüyor)
 

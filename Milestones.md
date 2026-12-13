@@ -318,13 +318,15 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 ### 5.B İşaret, tahta, not
 - [ ] 5.5 İşaret koy: tek dokunuş, `Rigid` titreşim, gökte yıldız; `bookmarks` tablosu ve yükleme. **S**
 - [ ] 5.6 Tahta fotoğrafı: kayıt sırasında (`at_ms` ile) ve bağımsız (1–10 fotoğraf, galeriden seçme); uzun kenar 2000 px, JPEG 0,8. **M**
-- [ ] 5.7 Sunucu: `board` aşaması (`board.v1.md`, görsel model, Markdown + LaTeX, `[?]` işaretleri); tahta notlarının §5.2 bloğuna `at_ms` ile yerleşmesi; yalnızca fotoğraf oturumu. **M**
+  - Bağımsız kısım bitti (kamera, galeri, küçültme, kuyruk; emülatörde e2e). Kayıt sırasındaki kısım 5.3'le gelir.
+- [x] 5.7 Sunucu: `board` aşaması (`board.v1.md`, görsel model, Markdown + LaTeX, `[?]` işaretleri); tahta notlarının §5.2 bloğuna `at_ms` ile yerleşmesi; yalnızca fotoğraf oturumu. **M**
 - [ ] 5.8 **Hızlı not:** aktif kayıtta "Not ekle" alt sayfası (zaman damgası açıldığı an, kayıt durmaz, klavye açıkken sayaç görünür); gökte tire; `notes` tablosu ve yükleme. **M**
-- [ ] 5.9 **Yalnızca not oturumu:** "Not yaz" ekranı (yaz veya yapıştır, isteğe bağlı fotoğraf ekle), aynı işleme akışı. **M**
-- [ ] 5.10 Dökümde kullanıcı notları ve tahta notları ilgili yerde gömülü (README §8.5). **S**
+- [x] 5.9 **Yalnızca not oturumu:** "Not yaz" ekranı (yaz veya yapıştır, isteğe bağlı fotoğraf ekle), aynı işleme akışı. **M**
+- [x] 5.10 Dökümde kullanıcı notları ve tahta notları ilgili yerde gömülü (README §8.5). **S**
 
 ### 5.C Modlar, düzen, program
-- [ ] 5.11 **Toplantı modu:** `meeting.v1.md`; Özet sekmesinde Kararlar, Aksiyonlar (kim, ne, ne zaman), Açık sorular; kart ve test varsayılan olarak kapalı, ayardan açılır. **M**
+- [x] 5.11 **Toplantı modu:** `meeting.v1.md`; Özet sekmesinde Kararlar, Aksiyonlar (kim, ne, ne zaman), Açık sorular; kart ve test varsayılan olarak kapalı, ayardan açılır. **M**
+  - Ayrı `meeting.v1.md` yerine `consolidate.v1.md`'nin mod kuralı kullanılıyor (`docs/PROGRESS.md`).
 - [ ] 5.12 Arşiv (README §8.9): oturum katmanları (kalınlık süreyle orantılı, saat göğü kenarı), ders filtresi, basit arama (`LIKE`). **M**
 - [ ] 5.13 **Ders programı (S10):** ders sayfasında haftalık saatler (`schedule_slots`); Kayıt ekranında o saatin dersi seçili gelir. Bildirim kısmı Faz 6'da. **M**
 - [ ] 5.14 **Durdur ve sor:** `docs/DEVICE_TESTS.md` listesini kullanıcıyla birlikte koş (ekran kapalı 45 ve 90 dakika, uçak modu, uygulamayı zorla kapatma, telefon araması, pil tasarrufu, not yazarken rotasyon). Sonuçları dosyaya yaz. **M**
