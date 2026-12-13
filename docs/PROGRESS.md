@@ -28,6 +28,9 @@ Faz 2 açıkken başlandı (kullanıcı kararı; Faz 3, Faz 2'ye bağlı değil)
 - `tsc`, `expo lint`, `jest` 60/60, `expo-doctor` 20/20, `check:contrast`.
 - Migration Node'un `node:sqlite`'ında gerçek SQLite'ta uygulanıyor (tablolar şemayla aynı, yabancı anahtar ve tekillik çalışıyor).
 
+**EAS geliştirme derlemesi**
+- İlk deneme (`961d6902`) Gradle daemon'ı düşerek başarısız oldu: 4 mimari (arm64, armv7, x86, x86_64) için Skia, worklets ve screens'in CMake derlemesi ücretsiz makinenin belleğini aştı. Çözüm: `development` profilinde `expo-build-properties` `buildArchs: ['arm64-v8a']` (yalnızca S24). Sürüm APK'sı evrensel kalır; emülatör testleri için ayrı profil gerekirse x86_64 eklenir.
+
 **Açık (kabul kriterleri)**
 - Telefonda doğrulama yapılmadı: Skia, SVG, kamera, güvenli depo, SQLite, yerelleştirme, titreşim ve doğrusal gradyan yerel modül; mevcut geliştirme derlemesinde yoklar. Yeni `development` derlemesi gerekiyor (EAS).
 - Sonra: vitrinde Türkçe glif satırı ve sayaç rakamları, ufuk geçişi 60 fps (Perf Monitor), gerçek sunucuyla QR eşleştirmesi, küçük ekran / tablet / en düşük API emülatörü.
