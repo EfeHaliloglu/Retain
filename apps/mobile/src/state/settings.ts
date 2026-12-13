@@ -1,7 +1,7 @@
 /**
  * Kullanıcı ayarları (README §8.10), telefonda kalıcı (`expo-sqlite/kv-store`). Faz 3.14'te
  * iskelet: titreşim ve azaltılmış hareket. Diğer ayarlar ait oldukları fazda eklenir
- * (Faz 5.11: toplantıda kart ve test üretimi).
+ * (Faz 5.11: toplantıda kart ve test üretimi; Faz 6: çalışma ve bildirimler).
  */
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
@@ -16,6 +16,19 @@ type Settings = {
   /** Toplantı oturumlarında kart ve test üretilsin mi (README §5.8; varsayılan kapalı). */
   meetingStudy: boolean;
   setMeetingStudy: (v: boolean) => void;
+  /** FSRS hedef hatırlama oranı (README §6.6; 0,85–0,95). */
+  retention: number;
+  setRetention: (v: number) => void;
+  /** Günlük yeni kart sınırı (varsayılan 20). */
+  newPerDay: number;
+  setNewPerDay: (v: number) => void;
+  /** Günlük tekrar hatırlatması (S6) ve saati (gece yarısından dakika). */
+  reviewReminder: boolean;
+  reminderMin: number;
+  setReviewReminder: (on: boolean, min?: number) => void;
+  /** Ders başlarken "Kaydı başlat?" bildirimi (S10). */
+  classReminder: boolean;
+  setClassReminder: (v: boolean) => void;
   setHaptics: (v: boolean) => void;
   setReduceMotion: (v: boolean) => void;
 };
@@ -32,6 +45,16 @@ export const useSettings = create<Settings>()(
       reduceMotion: false,
       meetingStudy: false,
       setMeetingStudy: (meetingStudy) => set({ meetingStudy }),
+      retention: 0.9,
+      setRetention: (retention) => set({ retention }),
+      newPerDay: 20,
+      setNewPerDay: (newPerDay) => set({ newPerDay }),
+      reviewReminder: false,
+      reminderMin: 20 * 60,
+      setReviewReminder: (reviewReminder, min) =>
+        set((st) => ({ reviewReminder, reminderMin: min ?? st.reminderMin })),
+      classReminder: false,
+      setClassReminder: (classReminder) => set({ classReminder }),
       setHaptics: (haptics) => {
         setHapticsEnabled(haptics);
         set({ haptics });
@@ -45,7 +68,16 @@ export const useSettings = create<Settings>()(
       name: 'retain.settings',
       version: 1,
       storage: createJSONStorage(() => Storage),
-      partialize: ({ haptics, reduceMotion, meetingStudy }) => ({ haptics, reduceMotion, meetingStudy }),
+      partialize: ({
+        haptics,
+        reduceMotion,
+        meetingStudy,
+        retention,
+        newPerDay,
+        reviewReminder,
+        reminderMin,
+        classReminder,
+      }) => ({ haptics, reduceMotion, meetingStudy, retention, newPerDay, reviewReminder, reminderMin, classReminder }),
       onRehydrateStorage: () => (state) => state && apply(state),
     },
   ),

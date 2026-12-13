@@ -24,6 +24,7 @@ export const type = {
   tab: { fontFamily: font.anybody.narrow.semibold, fontSize: fontSize.ui, lineHeight: 22 },
   tabSelected: { fontFamily: font.anybody.wide.semibold, fontSize: fontSize.ui, lineHeight: 22 },
   cardFront: { fontFamily: font.literata.regular, fontSize: fontSize.cardFront, lineHeight: 34 },
+  question: { fontFamily: font.literata.regular, fontSize: fontSize.question, lineHeight: 30 },
   body: { fontFamily: font.literata.regular, fontSize: fontSize.body, lineHeight: 27 },
   bodyStrong: { fontFamily: font.literata.semibold, fontSize: fontSize.body, lineHeight: 27 },
   caption: { fontFamily: font.literata.italic, fontSize: fontSize.caption, lineHeight: 21 },

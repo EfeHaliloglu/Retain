@@ -26,11 +26,13 @@ import { Button, Slab } from '@/design/components';
 import { Caption, Display, Title, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, measure, radius, skyForDate, slab, space, touch } from '@/design/tokens';
-import { useUploads, syncInBackground } from '@/features/background';
+import { localDb, useUploads, syncInBackground } from '@/features/background';
 import { archiveStatus, layerHeight, matchesQuery, type ArchiveStatus } from '@/features/session/view';
+import { studyCounts } from '@/features/study/store';
 import { sessionUpload, type UploadTask } from '@/features/upload/queue';
 import { fill, formatDay, formatPercent, lang, strings } from '@/i18n';
 import { Chip } from '@/screens/shared/session-setup';
+import { useSettings } from '@/state/settings';
 
 const t = strings.archive;
 
@@ -101,6 +103,13 @@ export function ArchiveScreen() {
     cards: new Map<string, number>(),
     tasks: [] as UploadTask[],
   });
+  const newPerDay = useSettings((s) => s.newPerDay);
+  const due = useLive(
+    ['cards', 'card_state', 'review_logs', 'sessions'],
+    async () => (await studyCounts(localDb, new Date(), newPerDay)).today,
+    [newPerDay],
+    0,
+  );
   const runner = useUploads((s) => s.runner);
   useUploads((s) => s.tick); // ilerleme yüzdesi için yeniden çiz
   const syncFailed = useUploads((s) => s.syncFailed);
@@ -148,7 +157,10 @@ export function ArchiveScreen() {
         <View style={styles.header}>
           <Display>{t.title}</Display>
           <View style={styles.actions}>
-            <Button label={t.import} primary onPress={() => router.push('/import')} />
+            {due.data > 0 && (
+              <Button label={fill(t.studyDue, { n: due.data })} primary onPress={() => router.push('/study')} />
+            )}
+            <Button label={t.import} primary={due.data === 0} onPress={() => router.push('/import')} />
             <Button label={t.note} onPress={() => router.push('/note')} />
             <Button label={t.board} onPress={() => router.push('/board')} />
             <Button label={t.settings} onPress={() => router.push('/settings')} />
@@ -192,6 +204,15 @@ export function ArchiveScreen() {
                     />
                   )}
                 </ScrollView>
+              )}
+              {filter.kind === 'course' && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/course/[id]', params: { id: filter.id } })}
+                  style={({ pressed }) => [styles.courseLink, pressed && styles.pressed]}
+                >
+                  <UI tone="accent">{strings.course.open}</UI>
+                </Pressable>
               )}
             </>
           )}
@@ -277,6 +298,7 @@ function StatusText({ status, cards, onRetry }: { status: ArchiveStatus; cards: 
 }
 
 const styles = StyleSheet.create({
+  courseLink: { minHeight: touch.min, justifyContent: 'center', alignSelf: 'flex-start' },
   root: { flex: 1, backgroundColor: color.night.base },
   content: {
     padding: space.lg,

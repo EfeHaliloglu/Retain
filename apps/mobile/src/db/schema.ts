@@ -170,28 +170,33 @@ export const notes = sqliteTable(
 
 // --- Yalnızca telefonda ----------------------------------------------------------------------
 
-/** ts-fsrs 6 `Card` alanları (6.0'da `elapsed_days` kaldırıldı). Kart sunucuda silinince satır
- * 30 gün `deleted_at` ile çöp kutusunda kalır (§6.5); bu yüzden `cards`'a yabancı anahtar yok. */
+/**
+ * Kartın tekrar durumu (Faz 6.1). Kurulu `ts-fsrs` (6.x, FSRS-7) kartı `fsrs` sütununda olduğu gibi
+ * JSON durur; kütüphane alan eklese ya da değiştirse migration gerekmez. Sorgu için gerekenler
+ * (`due`, `state`, `reps`, `lapses`, `last_review`) ayrıca sütunda. Kart sunucuda silinince satır
+ * 30 gün `deleted_at` ile çöp kutusunda kalır (§6.5); bu yüzden `cards`'a yabancı anahtar yok.
+ */
 export const cardState = sqliteTable(
   'card_state',
   {
     cardId: text('card_id').primaryKey(),
     due: ts('due').notNull(),
-    stability: real('stability').notNull(),
-    difficulty: real('difficulty').notNull(),
-    scheduledDays: integer('scheduled_days').notNull(),
-    learningSteps: integer('learning_steps').notNull(),
-    reps: integer('reps').notNull(),
-    lapses: integer('lapses').notNull(),
     /** ts-fsrs `State`: 0 New, 1 Learning, 2 Review, 3 Relearning. */
     state: integer('state').notNull(),
+    reps: integer('reps').notNull(),
+    lapses: integer('lapses').notNull(),
     lastReview: ts('last_review'),
+    fsrs: json<Record<string, unknown>>('fsrs').notNull(),
     deletedAt: ts('deleted_at'),
   },
   (t) => [index('card_state_due_idx').on(t.due)],
 );
 
-/** ts-fsrs 6 `ReviewLog`. `rating`: 1 Tekrar, 2 Zor, 3 İyi, 4 Kolay. */
+/**
+ * Tekrar geçmişi. `fsrs`: ts-fsrs `revlog` (derecelendirmeden ÖNCEKİ bellek durumu + derece).
+ * `rating`: 1 Tekrar, 2 Zor, 3 İyi, 4 Kolay. `state`: derecelendirmeden önceki durum (0 ise kart ilk
+ * kez görüldü; günlük yeni kart sayımı buna bakar).
+ */
 export const reviewLogs = sqliteTable(
   'review_logs',
   {
@@ -199,14 +204,10 @@ export const reviewLogs = sqliteTable(
     cardId: text('card_id').notNull(),
     rating: integer('rating').notNull(),
     state: integer('state').notNull(),
-    due: ts('due').notNull(),
-    stability: real('stability').notNull(),
-    difficulty: real('difficulty').notNull(),
-    scheduledDays: integer('scheduled_days').notNull(),
-    learningSteps: integer('learning_steps').notNull(),
     reviewedAt: ts('reviewed_at').notNull(),
+    fsrs: json<Record<string, unknown>>('fsrs').notNull(),
   },
-  (t) => [index('review_logs_card_idx').on(t.cardId, t.reviewedAt)],
+  (t) => [index('review_logs_card_idx').on(t.cardId, t.reviewedAt), index('review_logs_time_idx').on(t.reviewedAt)],
 );
 
 export const quizAttempts = sqliteTable(

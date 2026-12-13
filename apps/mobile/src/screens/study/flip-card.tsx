@@ -1,0 +1,141 @@
+/**
+ * Çalışma kartı (README §8.6, Faz 6.3): dokununca `rotateY` ile çevrilir (380 ms, perspektif
+ * 1200). Çevrildikten sonra dört yöne kaydırarak derecelendirilir; eşik aşılmazsa kart yerine
+ * döner. Azaltılmış harekette çevirme kısa çapraz geçiş, kaydırma yine çalışır (düğmeler de var).
+ */
+import { useEffect, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { Slab } from '@/design/components';
+import { haptic } from '@/design/haptics';
+import { duration, motion, useReducedMotion } from '@/design/motion';
+import { Body, Caption, CardFront } from '@/design/text';
+import { skyForDate, space } from '@/design/tokens';
+import type { Grade } from '@/features/study/fsrs';
+import type { StudyCard } from '@/features/study/store';
+import { gradeForSwipe } from '@/features/study/swipe';
+import { strings } from '@/i18n';
+
+const t = strings.study;
+
+type Props = {
+  card: StudyCard;
+  flipped: boolean;
+  onFlip: () => void;
+  onGrade: (g: Grade) => void;
+};
+
+export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
+  const reduced = useReducedMotion();
+  const turn = useSharedValue(flipped ? 1 : 0);
+  const dx = useSharedValue(0);
+  const dy = useSharedValue(0);
+
+  useEffect(() => {
+    turn.value = reduced ? flipped ? 1 : 0 : withTiming(flipped ? 1 : 0, { duration: duration.cardFlip });
+    if (!flipped) {
+      dx.value = 0;
+      dy.value = 0;
+    }
+  }, [flipped, reduced, turn, dx, dy, card.id]);
+
+  const pan = usePanGesture({
+    enabled: flipped,
+    minDistance: 12,
+    onUpdate: (e) => {
+      'worklet';
+      dx.set(e.translationX);
+      dy.set(e.translationY);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const g = gradeForSwipe(e.translationX, e.translationY, motion.swipeThreshold);
+      if (g === null || e.canceled) {
+        dx.set(withSpring(0));
+        dy.set(withSpring(0));
+        return;
+      }
+      scheduleOnRN(onGrade, g);
+    },
+  });
+
+  const front = useAnimatedStyle(() => ({
+    opacity: reduced ? 1 - turn.value : turn.value < 0.5 ? 1 : 0,
+    transform: [{ perspective: motion.cardPerspective }, { rotateY: `${interpolate(turn.value, [0, 1], [0, 180])}deg` }],
+  }));
+  const back = useAnimatedStyle(() => ({
+    opacity: reduced ? turn.value : turn.value >= 0.5 ? 1 : 0,
+    transform: [
+      { perspective: motion.cardPerspective },
+      { rotateY: `${interpolate(turn.value, [0, 1], [180, 360])}deg` },
+    ],
+  }));
+  const drag = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: dx.value },
+      { translateY: dy.value },
+      { rotateZ: `${dx.value / 40}deg` },
+    ],
+  }));
+
+  const where = card.courseTitle ?? t.noCourse;
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[styles.wrap, drag]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={flipped ? `${card.front}. ${card.back}` : card.front}
+          accessibilityHint={flipped ? t.gradeHint : t.flipHint}
+          disabled={flipped}
+          onPress={() => {
+            haptic('cardFlip');
+            onFlip();
+          }}
+          style={styles.press}
+        >
+          <Animated.View style={[styles.face, front]}>
+            <Face card={card} where={where}>
+              <CardFront>{card.front}</CardFront>
+            </Face>
+          </Animated.View>
+          <Animated.View style={[styles.face, back]} pointerEvents="none">
+            <Face card={card} where={where}>
+              <CardFront>{card.back}</CardFront>
+              {card.extra ? <Body tone="muted">{card.extra}</Body> : null}
+            </Face>
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+function Face({ card, where, children }: { card: StudyCard; where: string; children: ReactNode }) {
+  return (
+    <Slab sky={skyForDate(card.at)} fill style={styles.slab}>
+      <View style={styles.body}>{children}</View>
+      <View style={styles.meta}>
+        <Caption tone="muted">{where}</Caption>
+        {card.origin === 'mistake' && <Caption tone="attention">{t.mistake}</Caption>}
+      </View>
+    </Slab>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1 },
+  press: { flex: 1 },
+  face: { ...StyleSheet.absoluteFill, backfaceVisibility: 'hidden' },
+  slab: { flex: 1 },
+  body: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg },
+  meta: { alignItems: 'center', gap: space.xs },
+});

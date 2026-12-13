@@ -15,11 +15,13 @@ type Props = {
   layer?: boolean;
   /** Arşiv katmanı için yükseklik (dp); `slab.archiveMinHeight` altına inmez. */
   height?: number;
+  /** Gövde levhanın kalan yüksekliğini doldurur (çalışma kartı). */
+  fill?: boolean;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Slab({ sky, layer = false, height, children, style }: Props) {
+export function Slab({ sky, layer = false, height, fill = false, children, style }: Props) {
   if (layer) {
     return (
       <View style={[styles.slab, styles.layer, { minHeight: Math.max(height ?? 0, slab.archiveMinHeight) }, style]}>
@@ -49,7 +51,7 @@ export function Slab({ sky, layer = false, height, children, style }: Props) {
       ) : (
         <View style={styles.rimLight} />
       )}
-      <View style={styles.body}>{children}</View>
+      <View style={[styles.body, fill && styles.fill]}>{children}</View>
     </View>
   );
 }
@@ -64,4 +66,5 @@ const styles = StyleSheet.create({
   stripe: { height: slab.skyStripe },
   rimLight: { height: slab.rimLight, backgroundColor: color.night.glow },
   body: { padding: space.lg, gap: space.sm },
+  fill: { flex: 1 },
 });

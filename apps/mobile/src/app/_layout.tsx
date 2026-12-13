@@ -5,10 +5,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { createQueryClient } from '@/api/query';
 import { useDatabaseMigrations } from '@/db/client';
 import { useBackgroundWork } from '@/features/background';
+import { useNotifications } from '@/features/notify';
 import { fontAssets } from '@/design/fonts';
 import { Body, Caption } from '@/design/text';
 import { color, space } from '@/design/tokens';
@@ -49,20 +51,24 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="light" />
-      <BackgroundWork />
-      <Stack screenOptions={{ headerShown: false }} />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="light" />
+        <BackgroundWork />
+        <Stack screenOptions={{ headerShown: false }} />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
 /** Veritabanı hazır olduktan sonra bağlanır: yükleme kuyruğu ve senkron. */
 function BackgroundWork() {
   useBackgroundWork();
+  useNotifications();
   return null;
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   error: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.md, backgroundColor: color.night.base },
 });

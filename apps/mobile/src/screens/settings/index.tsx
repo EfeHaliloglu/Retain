@@ -1,10 +1,12 @@
 /**
- * Ayarlar iskeleti (README §8.10, Faz 3.14): sunucu durumu, eşleştirmeyi kaldır, titreşim,
- * azaltılmış hareket. Düz liste; diğer ayarlar ait oldukları fazda eklenir.
+ * Ayarlar (README §8.10): sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket, ders
+ * programı, toplantı çıktıları; çalışma (hedef hatırlama oranı, günlük yeni kart) ve bildirimler
+ * (Faz 6). Bildirim izni yalnızca bir bildirim ayarı açılınca istenir.
  */
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,16 +16,33 @@ import { meSchema } from '@/api/schemas';
 import { Slab } from '@/design/components';
 import { Body, Caption, Display, Title, UI } from '@/design/text';
 import { color, space, touch } from '@/design/tokens';
-import { strings } from '@/i18n';
+import { formatHm } from '@/features/schedule/slots';
+import { ensurePermission } from '@/features/notify';
+import { fill, formatPercent, strings } from '@/i18n';
+import { Chip } from '@/screens/shared/session-setup';
 import { useConnection } from '@/state/connection';
 import { useSettings } from '@/state/settings';
 
 const t = strings.settings;
+const RETENTIONS = [0.85, 0.9, 0.95] as const;
+const NEW_PER_DAY = [10, 20, 30, 50] as const;
+const REMINDER_TIMES = [8 * 60, 12 * 60, 18 * 60, 20 * 60, 22 * 60] as const;
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { api, baseUrl, unpair } = useConnection();
   const settings = useSettings();
+  const [denied, setDenied] = useState(false);
+
+  /** Bildirim ayarını açmadan önce izin ister; verilmezse ayar kapalı kalır. */
+  async function withPermission(on: boolean, apply: () => void) {
+    if (on && !(await ensurePermission())) {
+      setDenied(true);
+      return;
+    }
+    setDenied(false);
+    apply();
+  }
 
   const me = useQuery({
     queryKey: ['me', baseUrl],
@@ -106,6 +125,68 @@ export function SettingsScreen() {
         </Pressable>
       </Section>
 
+      <Section title={t.study}>
+        <Row label={t.retention}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t.retention}>
+            {RETENTIONS.map((r) => (
+              <Chip
+                key={r}
+                label={formatPercent(r)}
+                selected={Math.abs(settings.retention - r) < 0.001}
+                onPress={() => settings.setRetention(r)}
+              />
+            ))}
+          </View>
+          <Caption tone="muted">{t.retentionNote}</Caption>
+        </Row>
+        <Row label={t.newPerDay}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t.newPerDay}>
+            {NEW_PER_DAY.map((n) => (
+              <Chip
+                key={n}
+                label={String(n)}
+                selected={settings.newPerDay === n}
+                onPress={() => settings.setNewPerDay(n)}
+              />
+            ))}
+          </View>
+        </Row>
+      </Section>
+
+      <Section title={t.reminders}>
+        <Toggle
+          label={t.reviewReminder}
+          note={fill(t.reviewReminderNote, { time: formatHm(settings.reminderMin) })}
+          value={settings.reviewReminder}
+          onChange={(v) => withPermission(v, () => settings.setReviewReminder(v))}
+        />
+        {settings.reviewReminder && (
+          <Row label={t.reminderTime}>
+            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t.reminderTime}>
+              {REMINDER_TIMES.map((m) => (
+                <Chip
+                  key={m}
+                  label={formatHm(m)}
+                  selected={settings.reminderMin === m}
+                  onPress={() => settings.setReviewReminder(true, m)}
+                />
+              ))}
+            </View>
+          </Row>
+        )}
+        <Toggle
+          label={t.classReminder}
+          note={t.classReminderNote}
+          value={settings.classReminder}
+          onChange={(v) => withPermission(v, () => settings.setClassReminder(v))}
+        />
+        {denied && (
+          <Caption tone="error" accessibilityLiveRegion="polite">
+            {t.notifDenied}
+          </Caption>
+        )}
+      </Section>
+
       <Section title={t.outputs}>
         <Toggle
           label={t.meetingStudy}
@@ -173,4 +254,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: touch.min },
   toggleText: { flex: 1, gap: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

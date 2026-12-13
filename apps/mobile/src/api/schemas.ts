@@ -62,7 +62,7 @@ const sessionSchema = z.object({
   updated_at: z.string(),
 }) satisfies z.ZodType<S['SessionOut']>;
 
-const cardSchema = z.object({
+export const cardSchema = z.object({
   back: z.string(),
   bloom: z.string(),
   change_seq: z.number(),

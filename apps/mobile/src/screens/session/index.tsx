@@ -4,7 +4,7 @@
  * Hazır olunca senkron çalışır ve Oturum v1 açılır: saat göğü başlığı; Özet, Tanımlar, Kartlar,
  * Döküm. Hepsi telefondaki veriden okunur, internet gerekmez.
  */
-import { asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ne } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -87,6 +87,7 @@ export function SessionScreen({ id }: { id: string }) {
     sky,
     title: s.title ?? strings.archive.untitled,
     course: row.courseTitle,
+    courseId: s.courseId,
     meta,
   };
   if (isReady(s.status) && sessionUpload(tasks).kind === 'done') {
@@ -99,6 +100,7 @@ type Header = {
   sky: SkyPalette;
   title: string;
   course: string | null;
+  courseId: string | null;
   meta: string;
 };
 
@@ -124,6 +126,28 @@ function SkyHeader({ header, showMeta = true }: { header: Header; showMeta?: boo
       </Display>
       {showMeta && <Caption color={sky.text}>{header.meta}</Caption>}
     </LinearGradient>
+  );
+}
+
+/** Oturumdan çalışmaya geçiş (Faz 6): kartları çalış, testi çöz, dersin sayfası. */
+function StudyActions({ id, courseId, content }: { id: string; courseId: string | null; content: Content }) {
+  const studyable = content.cards.some((c) => c.status === 'active' || c.status === 'needs_review');
+  if (!studyable && content.quiz === 0 && !courseId) return null;
+  return (
+    <View style={styles.studyActions}>
+      {studyable && (
+        <Button label={t.study} primary onPress={() => router.push({ pathname: '/study', params: { session: id } })} />
+      )}
+      {content.quiz > 0 && (
+        <Button label={t.quiz} onPress={() => router.push({ pathname: '/quiz', params: { session: id } })} />
+      )}
+      {courseId && (
+        <Button
+          label={strings.course.open}
+          onPress={() => router.push({ pathname: '/course/[id]', params: { id: courseId } })}
+        />
+      )}
+    </View>
   );
 }
 
@@ -242,7 +266,11 @@ async function loadContent(id: string) {
     .orderBy(asc(schema.transcriptSegs.startMs));
   const notes = await db.select().from(schema.notes).where(eq(schema.notes.sessionId, id));
   const boards = await db.select().from(schema.boardNotes).where(eq(schema.boardNotes.sessionId, id));
-  const content: Content = { summary: summary ?? null, concepts, cards, segs, notes, boards };
+  const [quiz] = await db
+    .select({ n: count() })
+    .from(schema.quizItems)
+    .where(and(eq(schema.quizItems.sessionId, id), ne(schema.quizItems.status, 'deleted')));
+  const content: Content = { summary: summary ?? null, concepts, cards, segs, notes, boards, quiz: quiz?.n ?? 0 };
   return content;
 }
 
@@ -253,15 +281,16 @@ type Content = {
   segs: (typeof schema.transcriptSegs.$inferSelect)[];
   notes: (typeof schema.notes.$inferSelect)[];
   boards: (typeof schema.boardNotes.$inferSelect)[];
+  quiz: number;
 };
-const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [], notes: [], boards: [] };
+const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [], notes: [], boards: [], quiz: 0 };
 type Item = { kind: 'text'; key: string; node: React.ReactNode } | TimelineEntry;
 
 function SessionContent({ id, header }: { id: string; header: Header }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('summary');
   const live = useLive(
-    ['summaries', 'concepts', 'cards', 'transcript_segs', 'notes', 'board_notes'],
+    ['summaries', 'concepts', 'cards', 'transcript_segs', 'notes', 'board_notes', 'quiz_items'],
     () => loadContent(id),
     [id],
     EMPTY,
@@ -281,7 +310,12 @@ function SessionContent({ id, header }: { id: string; header: Header }) {
       data={items}
       keyExtractor={(i) => i.key}
       stickyHeaderIndices={[1]}
-      ListHeaderComponent={<SkyHeader header={header} />}
+      ListHeaderComponent={
+        <>
+          <SkyHeader header={header} />
+          <StudyActions id={id} courseId={header.courseId} content={live.data} />
+        </>
+      }
       ListHeaderComponentStyle={styles.noGap}
       renderItem={({ item }) =>
         item.kind === 'seg' ? (
@@ -496,6 +530,7 @@ const styles = StyleSheet.create({
   start: { alignSelf: 'flex-start' },
   noGap: { marginBottom: 0 },
   tabsWrap: { backgroundColor: color.night.base },
+  studyActions: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg },
   tabs: {
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,

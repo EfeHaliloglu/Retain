@@ -77,6 +77,8 @@ export const fontSize = {
   body: 17,
   title: 24,
   cardFront: 24,
+  /** Mini test sorusu (README §8.8). */
+  question: 21,
   display: 48,
   timer: 72,
 } as const;

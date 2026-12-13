@@ -30,6 +30,11 @@ export function formatPercent(ratio: number, l: Lang = lang): string {
   const n = Math.round(ratio * 100);
   return l === 'tr' ? `%${n}` : `${n}%`;
 }
+/** Ondalık sayı, dile göre: Türkçe `1,5`, İngilizce `1.5`. */
+export function formatNumber(n: number, l: Lang = lang): string {
+  return l === 'tr' ? String(n).replace('.', ',') : String(n);
+}
+
 /** `{ad}` yer tutucularını doldurur: `fill(strings.archive.cards, { n: 12 })`. */
 export function fill(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));

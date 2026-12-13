@@ -65,6 +65,7 @@ const config: ExpoConfig = {
       },
     ],
     'expo-secure-store',
+    ['expo-notifications', { color: '#0E1830' }],
     'expo-sqlite',
   ],
   experiments: {

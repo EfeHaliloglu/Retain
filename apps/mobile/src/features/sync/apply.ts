@@ -75,6 +75,36 @@ async function upsert<T extends SQLiteTable>(
   }
 }
 
+type CardIn = SyncPage['cards'][number];
+
+/** Kartları yazar; yerelde düzenlenmeyi bekleyen kartın üstüne yazmaz. Yanlışlardan üretilen
+ * kartlar (S4) senkronu beklemeden buradan girer; aynı satır sonra senkronla yeniden gelir. */
+export async function upsertCards(db: AnyDb, cards: readonly CardIn[]): Promise<void> {
+  await upsert(
+    db,
+    schema.cards,
+    schema.cards.id,
+    cards.map((c) => ({
+      id: c.id,
+      sessionId: c.session_id,
+      conceptId: c.concept_id,
+      type: c.type,
+      front: c.front,
+      back: c.back,
+      extra: c.extra,
+      bloom: c.bloom,
+      origin: c.origin,
+      coversBookmark: c.covers_bookmark,
+      sourceIds: c.source_ids,
+      status: c.status,
+      version: c.version,
+      updatedAt: date(c.updated_at),
+      changeSeq: c.change_seq,
+    })),
+    eq(schema.cards.localEditPending, false),
+  );
+}
+
 /** Sayfaları yerel veritabanına yazar ve imleci ilerletir. `now`: çöp kutusu zamanı. */
 export async function applySync(db: AnyDb, pages: readonly SyncPage[], now = new Date()): Promise<void> {
   if (pages.length === 0) return;
@@ -156,29 +186,7 @@ async function write(db: AnyDb, p: SyncPage, now: Date): Promise<void> {
   );
   // Sunucuda silinmiş durumdaki kart yerelde de olmamalı; yerel düzenlemesi bekleyen kart ezilmez.
   const liveCards = p.cards.filter((c) => c.status !== 'deleted');
-  await upsert(
-    db,
-    schema.cards,
-    schema.cards.id,
-    liveCards.map((c) => ({
-      id: c.id,
-      sessionId: c.session_id,
-      conceptId: c.concept_id,
-      type: c.type,
-      front: c.front,
-      back: c.back,
-      extra: c.extra,
-      bloom: c.bloom,
-      origin: c.origin,
-      coversBookmark: c.covers_bookmark,
-      sourceIds: c.source_ids,
-      status: c.status,
-      version: c.version,
-      updatedAt: date(c.updated_at),
-      changeSeq: c.change_seq,
-    })),
-    eq(schema.cards.localEditPending, false),
-  );
+  await upsertCards(db, liveCards);
   await upsert(
     db,
     schema.quizItems,

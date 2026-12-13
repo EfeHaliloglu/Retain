@@ -105,6 +105,7 @@ export function Timer(props: RText) {
 export const Title = make('title', 'Title');
 export const UI = make('ui', 'UI');
 export const CardFront = make('cardFront', 'CardFront', { textAlign: 'center' });
+export const Question = make('question', 'Question', reading);
 export const Body = make('body', 'Body', reading);
 export const BodyStrong = make('bodyStrong', 'BodyStrong', reading);
 export const Caption = make('caption', 'Caption', reading);

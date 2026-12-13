@@ -1,7 +1,7 @@
 /**
  * Kendi geometrik ikon setimiz (README §7.8): 24'lük ızgara, 1,75 dp çizgi, yuvarlak uç.
  * Güneş (kayıt), yıldız (işaret), tire (not), tahta (dikdörtgen içinde ufuk), damla (kart),
- * katmanlar (oturum). Ana gezinmede ikon yok. İkon tek başına dokunulabilir değildir; düğme
+ * katmanlar (oturum), onay ve çarpı (test cevabı). Ana gezinmede ikon yok. İkon tek başına dokunulabilir değildir; düğme
  * içindeyse etiketi düğme taşır, bu yüzden ikon erişilebilirlik ağacından gizlenir.
  */
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
@@ -10,7 +10,7 @@ import { color as palette } from './tokens';
 
 export const ICON_STROKE = 1.75;
 
-export type IconName = 'sun' | 'star' | 'dash' | 'board' | 'drop' | 'layers';
+export type IconName = 'sun' | 'star' | 'dash' | 'board' | 'drop' | 'layers' | 'check' | 'cross';
 
 type Props = { name: IconName; size?: number; color?: string };
 
@@ -62,8 +62,10 @@ export function Icon({ name, size = 24, color = palette.chalk }: Props) {
           <Rect x={4} y={15.5} width={16} height={3.5} {...stroke} />
         </>
       )}
+      {name === 'check' && <Path d="M5.5 12.5 L10 17 L18.5 7.5" {...stroke} />}
+      {name === 'cross' && <Path d="M7 7 L17 17 M17 7 L7 17" {...stroke} />}
     </Svg>
   );
 }
 
-export const iconNames: readonly IconName[] = ['sun', 'star', 'dash', 'board', 'drop', 'layers'];
+export const iconNames: readonly IconName[] = ['sun', 'star', 'dash', 'board', 'drop', 'layers', 'check', 'cross'];

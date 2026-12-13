@@ -140,13 +140,10 @@ test('silinen kart yerelde silinir, tekrar durumu çöp kutusuna gider', async (
     ['k1', 'k2'].map((cardId) => ({
       cardId,
       due: now,
-      stability: 1,
-      difficulty: 5,
-      scheduledDays: 1,
-      learningSteps: 0,
+      state: 2,
       reps: 1,
       lapses: 0,
-      state: 2,
+      fsrs: {},
     })),
   );
   await applySync(
