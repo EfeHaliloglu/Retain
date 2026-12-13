@@ -1,5 +1,8 @@
 /** Kullanıcıya görünen bütün Türkçe metinler (README §0 kural 7). */
 export const tr = {
+  boot: {
+    dbError: 'Telefondaki veritabanı açılamadı. Uygulamayı kapatıp yeniden aç; sorun sürerse ayrıntıyı geliştiriciye gönder.',
+  },
   dev: {
     menuTitle: 'Geliştirici',
     menuNote: 'Bu ekran yalnızca geliştirme sürümünde görünür. Asıl ekranlar Faz 4 ve 5\'te gelir.',

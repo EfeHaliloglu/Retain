@@ -193,6 +193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{session_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate
+         * @description �zeti, kartlar� veya testi yeniden �ret. Ayn� hedef zaten s�radaysa yeni i� eklenmez.
+         */
+        post: operations["regenerate_v1_sessions__session_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/{session_id}/segments/{seq}": {
         parameters: {
             query?: never;
@@ -242,6 +262,23 @@ export interface paths {
         };
         /** Sync */
         get: operations["sync_v1_sync_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage_v1_usage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -592,6 +629,16 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** RegenerateIn */
+        RegenerateIn: {
+            /** Instruction */
+            instruction?: string | null;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "summary" | "cards" | "quiz";
+        };
         /** SegmentOut */
         SegmentOut: {
             /** Bytes */
@@ -725,6 +772,11 @@ export interface components {
             error: string | null;
             /** Eta Seconds */
             eta_seconds: number | null;
+            /**
+             * Regenerating
+             * @default []
+             */
+            regenerating: string[];
             /** Stages */
             stages: components["schemas"]["StageProgress"][];
             /**
@@ -824,6 +876,44 @@ export interface components {
             start_ms: number;
             /** Text */
             text: string;
+        };
+        /** UsageLine */
+        UsageLine: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Provider */
+            provider: string;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Budget Exceeded */
+            budget_exceeded: boolean;
+            /** Budget Usd */
+            budget_usd: number | null;
+            /** By Model */
+            by_model: components["schemas"]["UsageLine"][];
+            /** Jobs Waiting For Budget */
+            jobs_waiting_for_budget: number;
+            /** Month */
+            month: string;
+            /** Remaining Usd */
+            remaining_usd: number | null;
+            /** Sessions */
+            sessions: number;
+            /** Spent Usd */
+            spent_usd: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1319,6 +1409,43 @@ export interface operations {
             };
         };
     };
+    regenerate_v1_sessions__session_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_segment_v1_sessions__session_id__segments__seq__put: {
         parameters: {
             query?: never;
@@ -1412,6 +1539,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_v1_usage_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
                 };
             };
             /** @description Validation Error */
