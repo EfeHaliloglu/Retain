@@ -30,6 +30,10 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Hatırlatma ve "Ders başlıyor" bildirimi tam saatinde gelsin (Faz 6.7): izin yoksa Android
+    // alarmı esnek kurar ve günler sonrası için saatlerce geciktirebilir. USE_EXACT_ALARM 13+'ta
+    // kendiliğinden verilir (uygulama mağaza dışı APK); 12 için SCHEDULE_EXACT_ALARM.
+    permissions: ['android.permission.USE_EXACT_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM'],
   },
   ios: {
     icon: './assets/expo.icon',

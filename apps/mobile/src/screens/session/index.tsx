@@ -38,6 +38,7 @@ import {
   sourceStartMs,
   type TimelineEntry,
 } from '@/features/session/view';
+import { cardFaces, plain } from '@/features/study/faces';
 import { sessionUpload } from '@/features/upload/queue';
 import { fill, formatClock, formatDay, formatPercent, strings } from '@/i18n';
 
@@ -471,16 +472,17 @@ function buildItems(tab: Tab, c: Content): Item[] {
       );
     case 'cards':
       if (!c.cards.length) return [text('empty', <Body tone="muted">{t.noCards}</Body>)];
-      return c.cards.map((k) =>
-        text(
+      return c.cards.map((k) => {
+        const faces = cardFaces(k);
+        return text(
           k.id,
           <Slab>
-            <CardFront>{k.front}</CardFront>
-            <Body tone="muted">{k.back}</Body>
+            <CardFront>{plain(faces.front)}</CardFront>
+            <Body tone="muted">{plain(faces.back)}</Body>
             {k.status === 'needs_review' && <Caption tone="attention">{t.needsReview}</Caption>}
           </Slab>,
-        ),
-      );
+        );
+      });
     case 'transcript': {
       const timeline = buildTimeline(c.segs, c.notes, c.boards);
       if (!timeline.length) return [text('empty', <Body tone="muted">{t.noTranscript}</Body>)];

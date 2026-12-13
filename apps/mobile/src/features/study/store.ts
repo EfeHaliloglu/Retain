@@ -26,6 +26,7 @@ import { buildQueue, studyDay, type Entry } from './queue';
 export type StudyCard = {
   id: string;
   sessionId: string;
+  type: string;
   front: string;
   back: string;
   extra: string | null;
@@ -50,6 +51,7 @@ async function loadCards(db: AnyDb, scope: Scope) {
     .select({
       id: schema.cards.id,
       sessionId: schema.cards.sessionId,
+      type: schema.cards.type,
       front: schema.cards.front,
       back: schema.cards.back,
       extra: schema.cards.extra,
@@ -102,6 +104,7 @@ export async function loadDeck(
       {
         id: r.id,
         sessionId: r.sessionId,
+        type: r.type,
         front: r.front,
         back: r.back,
         extra: r.extra,

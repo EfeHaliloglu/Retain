@@ -347,14 +347,17 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Amaç:** Üretilen kartların gerçekten öğrenmeye dönüşmesi. Bu faz bitince MVP tamamdır.
 
-- [ ] 6.1 FSRS adaptörü (`ts-fsrs`): `card_state` ve `review_logs` alanları kurulu sürümün `Card` tipine göre; hedef hatırlama oranı ayarı (0,85–0,95). Jest testleri. **M**
-- [ ] 6.2 `dueQueue`: bütün derslerden vadesi gelen kartlar, günlük yeni kart sınırı (varsayılan 20), `origin='mistake'` kartlarının ilk gün gösterilmesi. **M**
-- [ ] 6.3 Çalışma ekranı (README §8.6): kart çevirme (`rotateY`, 380 ms), dört yöne kaydırarak derecelendirme ve eşdeğer dört düğme, FSRS aralık önizlemesi, güneşin ilerleme göstermesi, bitiş ekranı, boş durum. **L**
-- [ ] 6.4 Mini test oynatıcısı (README §8.8): bir ekranda bir soru, `dew` / `lamp` kenar ve ikonla doğru/yanlış, açıklama; `quiz_attempts`. **M**
-- [ ] 6.5 Sonuç ekranı ve "Yanlışları karta çevir" (S4, `POST /v1/quiz/mistakes-to-cards`). **M**
-- [ ] 6.6 Ders sayfası (README §8.7): oturum listesi, ders saatleri, istatistik özeti. **M**
-- [ ] 6.7 Bildirimler (`expo-notifications`): günlük tekrar hatırlatması (S6) ve ders programından "Ders başlıyor, kaydı başlat?" bildirimi (S10). **M**
-- [ ] 6.8 Maestro E2E'ye ekleme: kart çalışma ve test çözme. **S**
+- [x] 6.1 FSRS adaptörü (`ts-fsrs`): `card_state` ve `review_logs` alanları kurulu sürümün `Card` tipine göre; hedef hatırlama oranı ayarı (0,85–0,95). Jest testleri. **M**
+- [x] 6.2 `dueQueue`: bütün derslerden vadesi gelen kartlar, günlük yeni kart sınırı (varsayılan 20), `origin='mistake'` kartlarının ilk gün gösterilmesi. **M**
+- [x] 6.3 Çalışma ekranı (README §8.6): kart çevirme (`rotateY`, 380 ms), dört yöne kaydırarak derecelendirme ve eşdeğer dört düğme, FSRS aralık önizlemesi, güneşin ilerleme göstermesi, bitiş ekranı, boş durum. **L**
+- [x] 6.4 Mini test oynatıcısı (README §8.8): bir ekranda bir soru, `dew` / `lamp` kenar ve ikonla doğru/yanlış, açıklama; `quiz_attempts`. **M**
+- [x] 6.5 Sonuç ekranı ve "Yanlışları karta çevir" (S4, `POST /v1/quiz/mistakes-to-cards`). **M**
+- [x] 6.6 Ders sayfası (README §8.7): oturum listesi, ders saatleri, istatistik özeti. **M**
+- [x] 6.7 Bildirimler (`expo-notifications`): günlük tekrar hatırlatması (S6) ve ders programından "Ders başlıyor, kaydı başlat?" bildirimi (S10). **M**
+- [x] 6.8 Maestro E2E'ye ekleme: kart çalışma ve test çözme. **S**
+  - Not (6.1): kurulu ts-fsrs 6 (FSRS-7) kartı `card_state.fsrs` sütununda JSON; sorgu alanları (`due`, `state`, `reps`, `lapses`) ayrı sütunda. Öğrenme adımları açık (Tekrar 1 dk, Zor 6 dk, İyi 10 dk).
+  - Not (6.4): "Kaynağı dinle" kayıt motoruyla (5.1) gelir. Not (6.6): hafıza haritası (Could) ve "Derse sor" (S11) sonraki fazlarda.
+  - Not (6.7): ders başlangıcı bildirimi kayıt ekranı (5.3) gelene kadar açılış ekranını açar.
 
 **Kabul kriterleri**
 - [ ] FSRS birim testleri geçiyor; uygulama yeniden başlatılınca tekrar durumu korunuyor.

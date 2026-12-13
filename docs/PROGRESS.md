@@ -18,6 +18,51 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
 
+## Faz 6: Çalışma ve test (işler bitti, kabul ölçümleri açık)
+
+### 2026-12-13
+
+- **FSRS (6.1):** kurulu `ts-fsrs` 6.0.1 varsayılanı FSRS-7 ve `Card` biçimi değişti (`dueAt`,
+  `stabilityFast`, `learningStep`…). Eski sütunlar (0000'daki FSRS-6 alanları) bırakıldı:
+  `card_state.fsrs` kartı JSON tutar, sorgu için `due/state/reps/lapses/last_review` ayrı
+  (migration 0003–0004; tablolar boştu, veri kaybı yok). Zamanlayıcı eşzamanlı kurulur
+  (`DefaultScheduler` modeli dinamik `import` ile yükleyip async döner); `allowModelOverride: false`
+  ile yeni kartta klasik öğrenme adımları; bulanıklık açık ve kart kimliğiyle tohumlu.
+- **Kuyruk (6.2):** gün 04:00'te döner; öğrenmedekiler vade anında, tekrardakiler gün içinde;
+  yeni kart sınırı (varsayılan 20, bugün görülenler `review_logs.state=0`'dan sayılır); yanlıştan gelen
+  kart sınır dolsa da gösterilir ve yeni kartların başına geçer. Başka kart kalmayınca 20 dk içinde
+  vadesi gelecek öğrenme kartı erken gelir.
+- **Çalış (6.3):** `/study` (bütün dersler), `?course=`, `?session=`. Kart dokununca `rotateY` 380 ms;
+  çevrildikten sonra dört düğme (altında FSRS aralığı) ya da kaydırma (sol Tekrar, aşağı Zor, sağ İyi,
+  yukarı Kolay; Gesture Handler 3 `usePanGesture`, UI iş parçacığında). Güneş ilerlemeyi gösterir;
+  bitişte ufuk %45'e iner, özet gökte (çalışılan, hatırlama, yarın). Boşluk kartı `{{c1::…}}`
+  sözdizimini ön yüzde "[…]", arka yüzde vurgulu cevap olarak gösterir; Oturum ekranının Kartlar
+  sekmesi de ham sözdizimini gösteriyordu, düzeldi.
+- **Test (6.4–6.5):** `/quiz?session=` ve karma test `?course=` (en çok 15 soru, karışık). Boşlukta
+  büyük/küçük harf, Türkçe i'ler ve noktalama yok sayılır, kısa yazım hatası kabul. Sunucuda
+  `POST /v1/quiz/mistakes-to-cards`: yapay zekâ çağırmaz (soru → ön yüz, doğru cevap → arka yüz,
+  açıklama → ek), kart kimliği soru kimliğinden UUIDv5, tekrar istek kopya üretmez. Dönen kartlar
+  senkronu beklemeden yerel veritabanına yazılır.
+- **Ders sayfası (6.6):** `/course/[id]`: oturum ve kart sayısı, bugün, öğrenilen, ortalama hatırlama
+  (FSRS retrievability), "Bu dersi çalış", "Karma test oluştur", ders saatleri, oturumlar. Arşivde ders
+  filtresi seçiliyken "Dersi aç".
+- **Bildirimler (6.7):** Ayarlar → Bildirimler; izin yalnızca açarken istenir. Günlük hatırlatma, kart
+  bekleyen günlere (önümüzdeki 7 gün) tek seferlik bildirim olarak kurulur; plan açılışta, ön plana
+  dönüşte, ayar ve ilgili tablolar değişince yenilenir. Ders başlangıcı haftalık. Android esnek
+  alarmı geciktirir: emülatörde 23:29'a kurulan ders bildirimi izinsiz 23:30:45'te geldi; Android'in
+  penceresi günler sonrası için saatlere çıkabilir. `USE_EXACT_ALARM` (13+, kendiliğinden verilir) ve
+  `SCHEDULE_EXACT_ALARM` (12) eklendi; aynı deneme izinle 23:33:00.026'da geldi (pencere 0).
+- **Ayarlar:** hedef hatırlama oranı (%85/%90/%95), günlük yeni kart (10/20/30/50).
+- **Doğrulama:** jest 140/140 (FSRS, kuyruk, depo, boşluk kartı, cevap denetimi, bildirim planı),
+  tsc ve lint temiz; pytest 89 geçti, ruff temiz. Emülatörde Maestro `study-and-quiz` ilk koşuda
+  geçti (çevirme, düğme, kaydırma, boşluk kartı, öğrenme adımı tekrarı, test, yanlışı karta çevirme).
+  Ekran görüntüleri gözden geçirildi; gece göğünde başlık metni koyu kalıyordu, göğün metin rengine
+  bağlandı.
+- **Asıl sunucu:** api ve worker yeniden derlendi (migration yok); yeni uç yayında.
+- **Açık (kabul):** 50 kartlık destede 60 fps ölçümü (S24); yeniden başlatınca durumun korunması
+  S24'te elle; bildirimlerin seçilen saatte gelmesi S24'te; M1–M13 madde madde kontrolü (M1, M2, M13'ün
+  kayıt sırasındaki kısmı kayıt motorunu bekliyor).
+
 ## Faz 5: Yakalama (sürüyor)
 
 ### 2026-12-13

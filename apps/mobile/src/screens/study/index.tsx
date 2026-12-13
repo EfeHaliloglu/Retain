@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Horizon, Sky } from '@/design/components';
+import { Button, Horizon, Sky, useSkyColors } from '@/design/components';
 import { haptic } from '@/design/haptics';
 import { duration, spring, useReducedMotion } from '@/design/motion';
 import { Body, Caption, Title, UI } from '@/design/text';
@@ -39,6 +39,7 @@ export function StudyScreen({ scope }: { scope: Scope }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const skyText = useSkyColors().text;
   const retention = useSettings((s) => s.retention);
   const newPerDay = useSettings((s) => s.newPerDay);
 
@@ -153,10 +154,10 @@ export function StudyScreen({ scope }: { scope: Scope }) {
             onPress={() => router.back()}
             style={({ pressed }) => [styles.back, pressed && styles.pressed]}
           >
-            <UI tone="sky">{t.back}</UI>
+            <UI color={skyText}>{t.back}</UI>
           </Pressable>
           {total > 0 && phase !== 'done' && (
-            <UI tone="sky" accessibilityLabel={fill(t.progress, { done, total })}>
+            <UI color={skyText} accessibilityLabel={fill(t.progress, { done, total })}>
               {fill(t.progress, { done, total })}
             </UI>
           )}
@@ -171,11 +172,13 @@ export function StudyScreen({ scope }: { scope: Scope }) {
         </View>
         {result && (
           <View style={styles.result} accessibilityLiveRegion="polite">
-            <Title tone="sky">{t.doneTitle}</Title>
-            <Body tone="sky">{fill(t.doneCards, { n: result.cards })}</Body>
-            {result.recall !== null && <Body tone="sky">{fill(t.doneRecall, { p: formatPercent(result.recall) })}</Body>}
+            <Title color={skyText}>{t.doneTitle}</Title>
+            <Body color={skyText}>{fill(t.doneCards, { n: result.cards })}</Body>
+            {result.recall !== null && (
+              <Body color={skyText}>{fill(t.doneRecall, { p: formatPercent(result.recall) })}</Body>
+            )}
             {tomorrow !== null && (
-              <Body tone="sky">{tomorrow > 0 ? fill(t.doneTomorrow, { n: tomorrow }) : t.doneTomorrowNone}</Body>
+              <Body color={skyText}>{tomorrow > 0 ? fill(t.doneTomorrow, { n: tomorrow }) : t.doneTomorrowNone}</Body>
             )}
           </View>
         )}

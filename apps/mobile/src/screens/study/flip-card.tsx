@@ -20,6 +20,7 @@ import { haptic } from '@/design/haptics';
 import { duration, motion, useReducedMotion } from '@/design/motion';
 import { Body, Caption, CardFront } from '@/design/text';
 import { skyForDate, space } from '@/design/tokens';
+import { cardFaces, plain, type Span } from '@/features/study/faces';
 import type { Grade } from '@/features/study/fsrs';
 import type { StudyCard } from '@/features/study/store';
 import { gradeForSwipe } from '@/features/study/swipe';
@@ -88,12 +89,13 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
   }));
 
   const where = card.courseTitle ?? t.noCourse;
+  const faces = cardFaces(card);
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.wrap, drag]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={flipped ? `${card.front}. ${card.back}` : card.front}
+          accessibilityLabel={flipped ? plain(faces.back) : plain(faces.front)}
           accessibilityHint={flipped ? t.gradeHint : t.flipHint}
           disabled={flipped}
           onPress={() => {
@@ -104,18 +106,35 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
         >
           <Animated.View style={[styles.face, front]}>
             <Face card={card} where={where}>
-              <CardFront>{card.front}</CardFront>
+              <Spans spans={faces.front} />
             </Face>
           </Animated.View>
           <Animated.View style={[styles.face, back]} pointerEvents="none">
             <Face card={card} where={where}>
-              <CardFront>{card.back}</CardFront>
+              <Spans spans={faces.back} />
               {card.extra ? <Body tone="muted">{card.extra}</Body> : null}
             </Face>
           </Animated.View>
         </Pressable>
       </Animated.View>
     </GestureDetector>
+  );
+}
+
+/** Boşluk ve cevap parçaları `dew` renginde. */
+function Spans({ spans }: { spans: Span[] }) {
+  return (
+    <CardFront>
+      {spans.map((s, i) =>
+        s.answer ? (
+          <CardFront key={i} tone="accent">
+            {s.text}
+          </CardFront>
+        ) : (
+          s.text
+        ),
+      )}
+    </CardFront>
   );
 }
 

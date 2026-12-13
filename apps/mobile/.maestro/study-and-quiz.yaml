@@ -1,0 +1,97 @@
+# Faz 6.8: kart çalışma ve test çözme (README akış D, S4). Sahte sağlayıcılı sunucuda nottan üç
+# kart ve üç soru çıkar. Kartlar çevrilir; düğmeyle ve kaydırarak derecelendirilir, öğrenme adımındaki
+# kartlar oturumda yeniden gelir. Testte bir yanlış yapılır ve karta çevrilir.
+# Çalıştırma: apps/mobile/scripts/e2e.sh study-and-quiz
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  NOTE: Temel büyüklükler kütle, uzunluk ve zaman.
+---
+- runFlow: common/start-and-pair.yaml
+
+- tapOn: "Not yaz|Write notes"
+- tapOn: "Derssiz|No course"
+- tapOn: "Notların|Your notes"
+- inputText: ${NOTE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kart ve özet çıkar|Make cards and summary"
+- tapOn: "Kart ve özet çıkar|Make cards and summary"
+- extendedWaitUntil:
+    visible: "Kartları çalış|Study cards"
+    timeout: 300000
+
+# --- Çalış
+- tapOn: "Kartları çalış|Study cards"
+- extendedWaitUntil:
+    visible: "Fizikteki üç temel büyüklük nedir\\?"
+    timeout: 10000
+- assertVisible: "0 / 3"
+- tapOn: "Cevabı göster|Show answer"
+- assertVisible: "Kütle, uzunluk ve zaman\\."
+# Düğmenin altında FSRS önizlemesi: yeni kartta İyi = 10 dk
+- tapOn: "(İyi|Good), 10 (dk|min)"
+
+- assertVisible: "Hız neden temel büyüklük sayılmaz\\?"
+- tapOn: "Fizikteki.*|Hız neden.*"
+- assertVisible: "Uzunluk ve zamandan türetildiği için\\."
+# Sağa kaydırma: İyi
+- swipe:
+    start: 30%, 45%
+    end: 90%, 45%
+    duration: 300
+
+# Boşluk doldurma kartı: ön yüzde boşluk, arka yüzde cevap
+- assertVisible: ".*kütlenin birimi \\[…\\]dır\\."
+- tapOn: "Cevabı göster|Show answer"
+- assertVisible: ".*kütlenin birimi kilogramdır\\."
+- tapOn: "(Kolay|Easy),.*"
+
+# İlk iki kart öğrenme adımında: başka kart kalmadığı için erken gelir
+- repeat:
+    while:
+      visible: "Cevabı göster|Show answer"
+    commands:
+      - tapOn: "Cevabı göster|Show answer"
+      - tapOn: "(Kolay|Easy),.*"
+- extendedWaitUntil:
+    visible: "Bugünlük bu kadar\\.|That is all for today\\."
+    timeout: 10000
+- assertVisible: "3 kart çalışıldı|Cards studied: 3"
+- tapOn: "Bitir|Done"
+
+# --- Test
+- tapOn: "Testi çöz|Take the quiz"
+- assertVisible: "Soru 1 / 3|Question 1 / 3"
+- assertVisible: "Aşağıdakilerden hangisi temel büyüklüktür\\?"
+- tapOn: "Hız"
+- assertVisible: "Hız, (Yanlış|Wrong)"
+- assertVisible: "Zaman, (Doğru|Correct)"
+- tapOn: "Sonraki|Next"
+
+- assertVisible: "Kütlenin SI birimi gramdır\\."
+- tapOn: "Yanlış"
+- assertVisible: "Yanlış, (Doğru|Correct)"
+- tapOn: "Sonraki|Next"
+
+# Boşluk: "ı" yerine "i" yazımı kısa yazım hatası olarak kabul edilir
+- tapOn: "Cevabını yaz|Type your answer"
+- inputText: kombinasyonlari
+- tapOn: "Kontrol et|Check"
+- assertVisible: "Doğru|Correct"
+- tapOn: "Sonuçlar|Results"
+
+- assertVisible: "2 / 3 doğru|2 / 3 correct"
+- tapOn: "Yanlışları karta çevir|Turn mistakes into cards"
+- extendedWaitUntil:
+    visible: "1 kart desteye eklendi|Added to your deck: 1"
+    timeout: 15000
+- tapOn: "Bitir|Done"
+
+# Yanlıştan gelen kart oturumun kartlarında ve bugünkü destede
+- tapOn: "Kartlar|Cards"
+- scrollUntilVisible:
+    element: "Aşağıdakilerden hangisi temel büyüklüktür\\?"
+- tapOn: "Kartları çalış|Study cards"
+- assertVisible: "Aşağıdakilerden hangisi temel büyüklüktür\\?"
+- assertVisible: "Testteki yanlıştan|From a quiz mistake"
