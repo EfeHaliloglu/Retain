@@ -59,6 +59,24 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
   Ekran görüntüleri gözden geçirildi; gece göğünde başlık metni koyu kalıyordu, göğün metin rengine
   bağlandı.
 - **Asıl sunucu:** api ve worker yeniden derlendi (migration yok); yeni uç yayında.
+- **M1–M13 (README §1.4) durumu:**
+
+  | Kod | Durum |
+  |---|---|
+  | M1 Arka planda kayıt | Yok: kayıt motoru (5.1) S24'teki 30 dk testini (0.10) bekliyor. |
+  | M2 İşaret koy | Sunucu ve yükleme kuyruğu hazır; kayıt ekranındaki düğme kayıt motorunu bekliyor. |
+  | M3 Tahta fotoğrafı | Bağımsız fotoğraf çalışıyor (e2e `board-to-cards`); kayıt sırasında zaman damgalı olanı bekliyor. |
+  | M4 Ses ve fotoğraf içe aktarma | Çalışıyor (e2e `import-to-cards`, `board-to-cards`; S24'te gerçek sağlayıcıyla ders işlendi). |
+  | M5 Döküm, özet, bölümler, tanımlar | Çalışıyor (S24'te 54 dk'lık gerçek ders). |
+  | M6 Kartlar (temel, boşluk, ters) | Çalışıyor; boşluk kartı yüzleri bu turda düzeldi. Kaynak bağlantısı ("Kaynağı dinle") kayıt motoruyla. |
+  | M7 Mini test | Çalışıyor (e2e `study-and-quiz`): çoktan seçmeli, doğru/yanlış, boşluk; her soruda açıklama. |
+  | M8 FSRS ve çalışma ekranı | Çalışıyor (e2e `study-and-quiz`); 60 fps ölçümü S24'te. |
+  | M9 Ders, arşiv, arama | Çalışıyor (e2e `schedule-and-search`; ders sayfası). |
+  | M10 Ders ve toplantı modu | Çalışıyor (toplantıda kararlar, aksiyonlar, açık sorular). |
+  | M11 Çevrimdışı öncelik | Çalışma ve test telefondaki veriden; yükleme kuyruğu bağlantı gelince sürer. Kayıt tarafı M1'i bekliyor. |
+  | M12 QR eşleştirme | Çalışıyor (S24'te geçti). |
+  | M13 Hızlı not | Kayıtsız not oturumu çalışıyor (e2e `note-to-cards`); kayıt sırasındaki not M1'i bekliyor. |
+
 - **Açık (kabul):** 50 kartlık destede 60 fps ölçümü (S24); yeniden başlatınca durumun korunması
   S24'te elle; bildirimlerin seçilen saatte gelmesi S24'te; M1–M13 madde madde kontrolü (M1, M2, M13'ün
   kayıt sırasındaki kısmı kayıt motorunu bekliyor).
