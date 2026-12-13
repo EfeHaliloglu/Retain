@@ -22,7 +22,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Connection } from '@/api/client';
-import { Horizon, Sky, useSkyColors } from '@/design/components';
+import { Button, Horizon, Sky, useSkyColors } from '@/design/components';
 import { spring } from '@/design/motion';
 import { Body, Caption, Display, UI } from '@/design/text';
 import { color, horizon, radius, space, touch } from '@/design/tokens';
@@ -149,13 +149,13 @@ export function PairingScreen() {
                 <Field label={t.address} hint={t.addressHint} value={address} onChangeText={setAddress} keyboardType="url" />
                 <Field label={t.token} hint={t.tokenHint} value={token} onChangeText={setToken} secure />
                 <View style={styles.row}>
-                  <GroundButton
+                  <Button
                     label={t.connect}
                     primary
                     disabled={busy}
                     onPress={() => connect(() => parseManual(address, token))}
                   />
-                  <GroundButton
+                  <Button
                     label={t.cancel}
                     onPress={() => {
                       setProblem(null);
@@ -230,34 +230,6 @@ function SkyButton({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function GroundButton({
-  label,
-  onPress,
-  primary = false,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  primary?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.groundButton,
-        primary && styles.groundPrimary,
-        (pressed || disabled) && styles.pressed,
-      ]}
-    >
-      <UI tone={primary ? 'sky' : 'night'}>{label}</UI>
-    </Pressable>
-  );
-}
-
 function Field({
   label,
   hint,
@@ -322,14 +294,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: color.night.base,
   },
-  groundButton: {
-    minHeight: touch.min,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.slab,
-    backgroundColor: color.night.rim,
-    justifyContent: 'center',
-  },
-  groundPrimary: { backgroundColor: color.dew },
   pressed: { opacity: 0.7 },
   field: { gap: space.xs },
   input: {

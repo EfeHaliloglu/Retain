@@ -1,3 +1,4 @@
+export { Button } from './button';
 export { HorizonNavigator, type Tab } from './horizon-navigator';
 export { Horizon } from './horizon';
 export { Sky, useSkyColors } from './sky';

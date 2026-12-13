@@ -47,3 +47,13 @@ test('yüzde biçimi dile göre', () => {
   expect(formatPercent(0.35, 'en')).toBe('35%');
   expect(formatPercent(1, 'en')).toBe('100%');
 });
+
+test('yer tutucu, gün ve süre biçimi', () => {
+  const { fill, formatClock, formatDay } = jest.requireActual<typeof import('.')>('.');
+  expect(fill('{n} kart, {x}', { n: 12 })).toBe('12 kart, {x}');
+  expect(formatClock(252_000)).toBe('04:12');
+  expect(formatClock(3_852_000)).toBe('1:04:12');
+  const now = new Date(2026, 11, 13);
+  expect(formatDay(new Date(2026, 11, 12), 'tr', now)).toBe('12 Aralık');
+  expect(formatDay(new Date(2025, 0, 3), 'en', now)).toBe('3 January 2025');
+});

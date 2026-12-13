@@ -2,6 +2,33 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
+## Faz 4: Yürüyen iskelet (sürüyor)
+
+### 2026-12-13
+
+**Yapıldı**
+- **Yükleme kuyruğu (4.3).** Saf TypeScript durum makinesi `features/upload/queue.ts`: `pending → uploading → uploaded | failed`, oturum içinde sıra (`session → import/segment → finalize`), en çok 2 eşzamanlı, geri çekilme 2 s → 5 dk, geçici/kalıcı hata ayrımı (5xx, 408, 429 ve ağ hatası kendiliğinden yeniden denenir; diğer 4xx "Tekrar dene"yi bekler). Çalıştırıcı `runner.ts` her geçişi önce SQLite'a (`upload_tasks`, migration `0001`) yazar; açılışta yarım kalanı baştan alır. Ağ tarafı `transport.ts`: JSON çağrılar openapi-fetch, ses `File.upload` (yerel çok parçalı yükleme, ilerleme bildirir, dosya JS belleğine girmez). Bağlantı `expo-network` ile izlenir; sunucu LAN'da olabileceği için yalnızca `isConnected`'a bakılır (`isInternetReachable` internetsiz Wi-Fi'da yanlışlıkla "çevrimdışı" der).
+- **İçe aktarma (4.1, 4.2).** Ders seçici (liste, "Derssiz", "Yeni ders"; aynı adda ders varsa yenisi açılmaz). `expo-document-picker` ile ses seçilir, `Paths.document/imports` altına taşınır, SHA-256 parça parça (`@noble/hashes`, 1 MB) alınır; bütün dosya belleğe alınmaz. Telefonda açılan ders sunucuya ilk oturumuyla gider (`POST /v1/courses` kimlikle idempotent).
+- **Senkron (4.5).** `pull.ts` imleçten sonraki bütün sayfaları alır, `apply.ts` birlikte ve tek işlemde yazar: sayfalar `change_seq` sırasıyla geldiği için bir kart oturumundan önceki sayfada gelebiliyor; bu yüzden önce toplanıp ebeveynden çocuğa yazılıyor. Yerel düzenlemesi bekleyen kart ezilmez; silinen kartın tekrar durumu çöp kutusuna (`deleted_at`) gider. Döküm senkron akışında yok; hazır oturumun dökümü paketten bir kez çekilir. Tetikleyiciler: açılış, ön plana gelme, bağlantının gelmesi, işlemenin bitmesi, arşivde aşağı çekme.
+- **Ekranlar (4.4, 4.6, 4.7).** Arşiv açılış ekranı oldu (geliştirici menüsü `dev/menu`'ye taşındı). İşleme: yükleme sırasında ufuk çizgisinde ilerleme ışığı, sonra 2 s'de bir `ETag`'li durum yoklaması (304'te gövde gelmez), aşamaların düz listesi, hata olursa "Tekrar dene" (`finalize` yeniden). Oturum v1: saat göğü başlığı (kayıt saatine göre), yapışkan sekmeler; Özet (TL;DR, bölümler kaynak kimliğinden zaman damgasıyla, anahtar noktalar, formüller), Tanımlar (önem 3'te `lamp` çizgisi), Kartlar, Döküm.
+- **Uçtan uca (4.8).** `infra/docker-compose.e2e.yml`: sahte sağlayıcılı ayrı sunucu (8001, kendi veritabanı, anahtar yok); asıl sunucunun kuyruğuna dokunmaz. `apps/mobile/.maestro/import-to-cards.yaml` ve `apps/mobile/scripts/e2e.sh` (sunucuyu kaldırır, dosyayı emülatöre kopyalar, eşleştirme kodunu ekrana yazmadan üretir, Maestro'yu çalıştırır, Maestro'nun kodu içeren hata çıktısını siler).
+- Yardımcılar: `db/live.ts` (birden çok tabloyu dinleyen, 80 ms'de toplanan canlı sorgu; Drizzle'ın `useLiveQuery`'si yalnızca ana tabloyu dinliyor ve her satırda yeniden çalışıyor), `db/atomic.ts` (Drizzle'ın `transaction`'ı expo-sqlite'ın eşzamanlı sürücüsünde async geri çağrıyla ilk `await`'ten sonra `commit` ediyor), `design/components/button.tsx` (eşleştirmedeki zemin düğmesi tasarım sistemine taşındı), `fill`/`formatDay`/`formatClock`.
+
+**Test edildi**
+- `npx tsc --noEmit`, `npx expo lint`, `npx jest` (94/94; kuyruk, çalıştırıcı, senkron gerçek SQLite üstünde `node:sqlite`), `npx expo-doctor` (20/20).
+- Emülatör (Android 17, 16 KB): Maestro akışı geçiyor: elle eşleştirme → yeni ders → 4 dk'lık kesiti içe aktarma → yükleme → sahte işleme → senkron → Özet, Tanımlar, Kartlar ve Döküm görünüyor.
+- 54 dk'lık tam ders (52 MB): seçim + özet çıkarma + kuyruğa alma ~40 s (emülatörde). Ağ 2 Mbit/s'ye kısılıp yükleme %4'teyken uygulama zorla kapatıldı; açılınca yükleme kendiliğinden yeniden başladı ve oturum işlendi.
+- Wi-Fi ve mobil veri kapalıyken uygulama açıldı: arşiv ve daha önce senkronlanmış oturum (Özet, Döküm) okunuyor; arşivde "sunucuya ulaşılamadı" notu.
+
+**Bulgular**
+- Android 17 yerel ağ koruması: React Native'in geliştirme manifest'i `ACCESS_LOCAL_NETWORK` bildiriyor; geliştirme sürümünde LAN'daki sunucuya ulaşmak için bu izin verilmeli (Maestro akışı veriyor). Yayın sürümü bu izni bildirmiyor ve `targetSdk` 36 olduğu için şimdilik etkilenmiyor. **`targetSdk` 37 olduğunda** izin ve eşleştirmeden önce çalışma zamanı isteği eklenmeli (sunucu çoğu zaman LAN'da).
+- Sunucu imajı `tests/` klasörünü içermiyor; sahte sağlayıcının hazır yanıtları e2e compose'ta salt okunur bağlanıyor.
+- Yükleme bayt düzeyinde kaldığı yerden sürmüyor: yarım kalan dosya baştan gönderilir (sunucu aynı SHA-256'yı tekrar saymaz). Kayıt parçaları ~5 dk olduğu için sorun değil; büyük içe aktarmalarda mobil veride maliyetli olabilir.
+
+**Açık kalanlar**
+- Gerçek ders kaydını gerçek sağlayıcılarla içe aktarıp kartları S24'te görmek (Faz 2'deki kredi/kota beklentisine bağlı). Bunun için S24'e yeni geliştirme APK'sı gerekiyor (iki yeni yerel modül: `expo-document-picker`, `expo-network`).
+- Faz 3'ün kalan kriterleri (S24'te 60 fps, QR eşleştirme).
+
 ## Faz 3: Tasarım sistemi ve mobil temel (sürüyor)
 
 ### 2026-12-13

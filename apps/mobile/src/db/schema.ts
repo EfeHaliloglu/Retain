@@ -232,11 +232,33 @@ export const recordings = sqliteTable(
     offsetMs: integer('offset_ms').notNull(),
     durationMs: integer('duration_ms').notNull(),
     sha256: text('sha256').notNull(),
+    /** Sunucuya gönderilecek içerik türü (`audio/aac` kayıt parçası, içe aktarmada dosyanınki). */
+    mimeType: text('mime_type').notNull().default('audio/aac'),
     uploadState: uploadState(),
     attempts: integer('attempts').notNull().default(0),
     lastError: text('last_error'),
   },
   (t) => [uniqueIndex('recordings_session_seq_idx').on(t.sessionId, t.seq)],
+);
+
+/**
+ * Yükleme kuyruğu (§6.4, Faz 4.3). Durum makinesi `src/features/upload/queue.ts`; satırlar
+ * uygulama kapanınca da kalır. Ses görevlerinin dosyası `recordings`'te (`session_id`, `seq`).
+ */
+export const uploadTasks = sqliteTable(
+  'upload_tasks',
+  {
+    id: text('id').primaryKey(),
+    sessionId: sessionRef(),
+    kind: text('kind').$type<'session' | 'import' | 'segment' | 'finalize'>().notNull(),
+    seq: integer('seq').notNull().default(0),
+    state: text('state').$type<'pending' | 'uploading' | 'uploaded' | 'failed'>().notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAt: integer('next_at'),
+    lastError: text('last_error'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [index('upload_tasks_session_idx').on(t.sessionId), index('upload_tasks_state_idx').on(t.state)],
 );
 
 export const boardPhotos = sqliteTable(

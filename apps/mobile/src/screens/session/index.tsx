@@ -1,0 +1,478 @@
+/**
+ * Oturum ekranı (README §8.4, §8.5; Faz 4.4, 4.6). Oturum hazır değilse İşleme görünümü: yükleme
+ * sürerken ufuk çizgisinde ilerleme ışığı, sonra aşamaların düz listesi (2 s'de bir yoklanır).
+ * Hazır olunca senkron çalışır ve Oturum v1 açılır: saat göğü başlığı; Özet, Tanımlar, Kartlar,
+ * Döküm. Hepsi telefondaki veriden okunur, internet gerekmez.
+ */
+import { asc, count, desc, eq } from 'drizzle-orm';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { isApiError } from '@/api/errors';
+import { db } from '@/db/client';
+import { useLive } from '@/db/live';
+import * as schema from '@/db/schema';
+import { Button, Horizon, Slab } from '@/design/components';
+import { Body, BodyStrong, Caption, CardFront, Display, Title, UI } from '@/design/text';
+import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
+import { syncInBackground, useUploads } from '@/features/background';
+import { useStatusPoll } from '@/features/session/status-poll';
+import { isReady, readChapters, readFormulas, readSourced, sourceStartMs } from '@/features/session/view';
+import { sessionUpload } from '@/features/upload/queue';
+import { fill, formatClock, formatDay, formatPercent, strings } from '@/i18n';
+
+const t = strings.session;
+const tp = strings.processing;
+
+type Tab = 'summary' | 'definitions' | 'cards' | 'transcript';
+const TABS: Tab[] = ['summary', 'definitions', 'cards', 'transcript'];
+
+type Loaded = {
+  row: { session: typeof schema.sessions.$inferSelect; courseTitle: string | null } | null;
+  tasks: (typeof schema.uploadTasks.$inferSelect)[];
+  cards: number;
+};
+
+async function loadSession(id: string): Promise<Loaded> {
+  const [s] = await db
+    .select({ session: schema.sessions, courseTitle: schema.courses.title })
+    .from(schema.sessions)
+    .leftJoin(schema.courses, eq(schema.courses.id, schema.sessions.courseId))
+    .where(eq(schema.sessions.id, id));
+  const tasks = await db.select().from(schema.uploadTasks).where(eq(schema.uploadTasks.sessionId, id));
+  const [cardCount] = await db.select({ n: count() }).from(schema.cards).where(eq(schema.cards.sessionId, id));
+  const row: {
+    session: typeof schema.sessions.$inferSelect;
+    courseTitle: string | null;
+  } | null = s ?? null;
+  return { row, tasks, cards: cardCount?.n ?? 0 };
+}
+
+export function SessionScreen({ id }: { id: string }) {
+  const live = useLive<Loaded>(
+    ['sessions', 'upload_tasks', 'cards', 'courses'],
+    () => loadSession(id),
+    [id],
+    {
+      row: null,
+      tasks: [],
+      cards: 0,
+    },
+  );
+  if (!live.loaded) return <View style={styles.root} />;
+  const { row, tasks, cards } = live.data;
+  if (!row) return <NotFound />;
+  const s = row.session;
+  const sky = skyForDate(s.recordedAt ?? s.createdAt);
+  const meta = fill(t.meta, {
+    date: formatDay(s.recordedAt ?? s.createdAt),
+    min: Math.round((s.durationMs ?? 0) / 60_000),
+    cards,
+  });
+  const header = {
+    sky,
+    title: s.title ?? strings.archive.untitled,
+    course: row.courseTitle,
+    meta,
+  };
+  if (isReady(s.status) && sessionUpload(tasks).kind === 'done') {
+    return <SessionContent id={id} header={header} />;
+  }
+  return <Processing id={id} header={header} status={s.status} tasks={tasks} />;
+}
+
+type Header = {
+  sky: SkyPalette;
+  title: string;
+  course: string | null;
+  meta: string;
+};
+
+function SkyHeader({ header, showMeta = true }: { header: Header; showMeta?: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const { sky } = header;
+  return (
+    <LinearGradient
+      colors={[sky.top, sky.horizon]}
+      style={[styles.sky, { minHeight: height * 0.22, paddingTop: insets.top + space.sm }]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        style={styles.back}
+        hitSlop={space.sm}
+      >
+        <UI color={sky.text}>{`← ${header.course ?? t.back}`}</UI>
+      </Pressable>
+      <Display color={sky.text} shrink numberOfLines={2}>
+        {header.title}
+      </Display>
+      {showMeta && <Caption color={sky.text}>{header.meta}</Caption>}
+    </LinearGradient>
+  );
+}
+
+// --- İşleme ---------------------------------------------------------------------------------
+
+function Processing({
+  id,
+  header,
+  status,
+  tasks,
+}: {
+  id: string;
+  header: Header;
+  status: schema.SessionStatus;
+  tasks: (typeof schema.uploadTasks.$inferSelect)[];
+}) {
+  const insets = useSafeAreaInsets();
+  const runner = useUploads((s) => s.runner);
+  useUploads((s) => s.tick);
+  const upload = sessionUpload(tasks);
+  const uploaded = upload.kind === 'done';
+  const poll = useStatusPoll(id, uploaded);
+  const server = poll.data;
+
+  // Sunucuda bitti: senkron özet ve kartları indirir, satır `ready` olunca ekran kendiliğinden döner.
+  const done = server && isReady(server.status);
+  useEffect(() => {
+    if (done) void syncInBackground();
+  }, [done]);
+
+  const active = tasks.find((x) => x.state === 'uploading');
+  const progress = active ? runner?.progressOf(active.id) : undefined;
+  const failed = server?.status === 'failed' || status === 'failed';
+
+  return (
+    <View style={styles.root}>
+      <SkyHeader header={header} showMeta={false} />
+      <Horizon progress={!uploaded ? progress : undefined} busy={uploaded && !failed && !done} />
+      <ScrollView contentContainerStyle={[styles.ground, { paddingBottom: insets.bottom + space.xxl }]}>
+        <Title>{tp.title}</Title>
+        {upload.kind === 'waiting' && <Body tone="attention">{tp.waitingUpload}</Body>}
+        {upload.kind === 'uploading' && (
+          <Body tone="accent" accessibilityLiveRegion="polite">
+            {fill(tp.uploading, {
+              p: progress === undefined ? '' : formatPercent(progress),
+            }).trim()}
+          </Body>
+        )}
+        {upload.kind === 'failed' && (
+          <View style={styles.problem}>
+            <Body tone="error">{upload.error}</Body>
+            <Button label={tp.retry} primary onPress={() => runner?.retry(id)} style={styles.start} />
+          </View>
+        )}
+        {uploaded && poll.isError && (
+          <Body tone="muted">{isApiError(poll.error) && poll.error.retryable ? tp.offline : poll.error.message}</Body>
+        )}
+        {server && (
+          <View style={styles.stages}>
+            {server.stages.map((st) => {
+              const complete = st.total > 0 && st.done >= st.total;
+              const label = (tp.stages as Record<string, string>)[st.key] ?? st.key;
+              return (
+                <View key={st.key} style={styles.stage}>
+                  <UI tone={complete ? 'accent' : st.done > 0 ? 'night' : 'muted'}>{label}</UI>
+                  {st.total > 1 && <Caption tone="muted">{`${st.done}/${st.total}`}</Caption>}
+                </View>
+              );
+            })}
+          </View>
+        )}
+        {server?.eta_seconds != null && !failed && (
+          <Caption tone="muted">
+            {fill(tp.eta, {
+              n: Math.max(1, Math.round(server.eta_seconds / 60)),
+            })}
+          </Caption>
+        )}
+        {failed && (
+          <View style={styles.problem}>
+            <Body tone="error">{server?.error ?? tp.failed}</Body>
+            <Button
+              label={tp.retry}
+              primary
+              onPress={async () => {
+                await runner?.reprocess(id);
+                void poll.refetch();
+              }}
+              style={styles.start}
+            />
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+// --- Oturum v1 -------------------------------------------------------------------------------
+
+async function loadContent(id: string) {
+  const [summary] = await db.select().from(schema.summaries).where(eq(schema.summaries.sessionId, id));
+  const concepts = await db
+    .select()
+    .from(schema.concepts)
+    .where(eq(schema.concepts.sessionId, id))
+    .orderBy(desc(schema.concepts.importance), asc(schema.concepts.term));
+  const cards = await db.select().from(schema.cards).where(eq(schema.cards.sessionId, id));
+  const segs = await db
+    .select()
+    .from(schema.transcriptSegs)
+    .where(eq(schema.transcriptSegs.sessionId, id))
+    .orderBy(asc(schema.transcriptSegs.startMs));
+  const content: Content = { summary: summary ?? null, concepts, cards, segs };
+  return content;
+}
+
+type Content = {
+  summary: typeof schema.summaries.$inferSelect | null;
+  concepts: (typeof schema.concepts.$inferSelect)[];
+  cards: (typeof schema.cards.$inferSelect)[];
+  segs: (typeof schema.transcriptSegs.$inferSelect)[];
+};
+const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [] };
+type Item =
+  { kind: 'text'; key: string; node: React.ReactNode } | { kind: 'seg'; key: string; startMs: number; text: string };
+
+function SessionContent({ id, header }: { id: string; header: Header }) {
+  const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState<Tab>('summary');
+  const live = useLive(['summaries', 'concepts', 'cards', 'transcript_segs'], () => loadContent(id), [id], EMPTY);
+  // Sekme çubuğu listenin ilk öğesi: `stickyHeaderIndices` onu kayarken üstte tutar.
+  const bar: Item = {
+    kind: 'text',
+    key: '__tabs',
+    node: <Tabs tab={tab} onChange={setTab} />,
+  };
+  const items = [bar, ...(live.loaded ? buildItems(tab, live.data) : [])];
+
+  return (
+    <FlatList
+      style={styles.root}
+      contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
+      data={items}
+      keyExtractor={(i) => i.key}
+      stickyHeaderIndices={[1]}
+      ListHeaderComponent={<SkyHeader header={header} />}
+      ListHeaderComponentStyle={styles.noGap}
+      renderItem={({ item }) =>
+        item.kind === 'seg' ? (
+          <View style={styles.seg}>
+            <Caption tone="muted">{formatClock(item.startMs)}</Caption>
+            <Body style={styles.segText}>{item.text}</Body>
+          </View>
+        ) : item.key === '__tabs' ? (
+          item.node
+        ) : (
+          <View style={styles.block}>{item.node}</View>
+        )
+      }
+    />
+  );
+}
+
+function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const xs = useRef<Partial<Record<Tab, number>>>({});
+  return (
+    <View style={styles.tabsWrap}>
+      <Horizon />
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        {TABS.map((k) => (
+          <Pressable
+            key={k}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: k === tab }}
+            onLayout={(e) => {
+              xs.current[k] = e.nativeEvent.layout.x;
+            }}
+            onPress={() => {
+              onChange(k);
+              // Seçilen sekme kenarda yarım kalmasın: bir öncekiyle birlikte görünür olsun.
+              const i = TABS.indexOf(k);
+              scroll.current?.scrollTo({ x: Math.max(0, (xs.current[TABS[Math.max(0, i - 1)]] ?? 0) - space.lg) });
+            }}
+            style={[styles.tab, k === tab && styles.tabSelected]}
+          >
+            <UI tone={k === tab ? 'sky' : 'muted'}>{t.tabs[k]}</UI>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function buildItems(tab: Tab, c: Content): Item[] {
+  const text = (key: string, node: React.ReactNode): Item => ({
+    kind: 'text',
+    key,
+    node,
+  });
+  switch (tab) {
+    case 'summary': {
+      if (!c.summary) return [text('empty', <Body tone="muted">{t.noSummary}</Body>)];
+      const starts = c.segs.map((s) => s.startMs);
+      const chapters = readChapters(c.summary.chapters);
+      const points = readSourced(c.summary.keyPoints);
+      const formulas = readFormulas(c.summary.formulas);
+      const out: Item[] = [text('tldr', <Body>{c.summary.tldr}</Body>)];
+      if (chapters.length) {
+        out.push(text('ch', <Title>{t.chapters}</Title>));
+        chapters.forEach((ch, i) => {
+          const at = sourceStartMs(ch.startId, starts);
+          out.push(
+            text(
+              `ch${i}`,
+              <View style={styles.chapter}>
+                <View style={styles.chapterHead}>
+                  <UI tone="muted">{String(i + 1)}</UI>
+                  <BodyStrong style={styles.flex}>{ch.title}</BodyStrong>
+                  {at !== null && <Caption tone="muted">{formatClock(at)}</Caption>}
+                </View>
+                {!!ch.summary && <Body tone="muted">{ch.summary}</Body>}
+              </View>,
+            ),
+          );
+        });
+      }
+      if (points.length) {
+        out.push(text('kp', <Title>{t.keyPoints}</Title>));
+        points.forEach((p, i) => out.push(text(`kp${i}`, <Body>{`• ${p.text}`}</Body>)));
+      }
+      if (formulas.length) {
+        out.push(text('fm', <Title>{t.formulas}</Title>));
+        formulas.forEach((f, i) =>
+          out.push(
+            text(
+              `fm${i}`,
+              <View style={styles.chapter}>
+                <BodyStrong selectable>{f.latex}</BodyStrong>
+                <Body tone="muted">{f.meaning}</Body>
+              </View>,
+            ),
+          ),
+        );
+      }
+      return out;
+    }
+    case 'definitions':
+      if (!c.concepts.length) return [text('empty', <Body tone="muted">{t.noConcepts}</Body>)];
+      return c.concepts.map((k) =>
+        text(
+          k.id,
+          <View style={[styles.concept, k.importance >= 3 && styles.conceptKey]}>
+            <Title>{k.term}</Title>
+            <Body>{k.definition}</Body>
+            {!!k.example && <Body tone="muted">{`${t.example}: ${k.example}`}</Body>}
+          </View>,
+        ),
+      );
+    case 'cards':
+      if (!c.cards.length) return [text('empty', <Body tone="muted">{t.noCards}</Body>)];
+      return c.cards.map((k) =>
+        text(
+          k.id,
+          <Slab>
+            <CardFront>{k.front}</CardFront>
+            <Body tone="muted">{k.back}</Body>
+            {k.status === 'needs_review' && <Caption tone="attention">{t.needsReview}</Caption>}
+          </Slab>,
+        ),
+      );
+    case 'transcript':
+      if (!c.segs.length) return [text('empty', <Body tone="muted">{t.noTranscript}</Body>)];
+      return c.segs.map((s) => ({
+        kind: 'seg',
+        key: `s${s.idx}`,
+        startMs: s.startMs,
+        text: s.text,
+      }));
+  }
+}
+
+function NotFound() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.root, styles.ground, { paddingTop: insets.top + space.xl }]}>
+      <Body>{t.notFound}</Body>
+      <Button label={t.back} onPress={() => router.replace('/')} style={styles.start} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.night.base },
+  sky: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.lg,
+    gap: space.sm,
+    justifyContent: 'flex-end',
+  },
+  back: {
+    minHeight: touch.min,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  ground: {
+    padding: space.lg,
+    gap: space.lg,
+    maxWidth: measure.maxWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  stages: { gap: space.xs },
+  stage: {
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  problem: { gap: space.md },
+  start: { alignSelf: 'flex-start' },
+  noGap: { marginBottom: 0 },
+  tabsWrap: { backgroundColor: color.night.base },
+  tabs: {
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    gap: space.sm,
+  },
+  tab: {
+    minHeight: touch.min,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+  },
+  tabSelected: { backgroundColor: color.dew },
+  block: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    maxWidth: measure.maxWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  chapter: { gap: space.xs },
+  chapterHead: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  flex: { flex: 1 },
+  concept: {
+    gap: space.xs,
+    paddingLeft: space.md,
+    borderLeftWidth: 2,
+    borderLeftColor: 'transparent',
+  },
+  conceptKey: { borderLeftColor: color.lamp },
+  seg: {
+    flexDirection: 'row',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
+    maxWidth: measure.maxWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  segText: { flex: 1 },
+});

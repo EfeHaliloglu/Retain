@@ -12,6 +12,8 @@ type State = {
   status: 'loading' | 'unpaired' | 'paired';
   baseUrl: string | null;
   api: Api | null;
+  /** Dosya yüklemeleri (`File.upload`) kendi başlığını kurar; yalnızca yükleyici okur. */
+  conn: Connection | null;
   me: Me | null;
   hydrate: () => Promise<void>;
   /** Doğrular, kaydeder ve bağlanır. Hata `PairingError` olarak fırlar. */
@@ -23,23 +25,24 @@ export const useConnection = create<State>((set) => ({
   status: 'loading',
   baseUrl: null,
   api: null,
+  conn: null,
   me: null,
   async hydrate() {
     const conn = await loadConnection().catch(() => null);
     set(
       conn
-        ? { status: 'paired', baseUrl: conn.baseUrl, api: createApi(conn) }
-        : { status: 'unpaired', baseUrl: null, api: null },
+        ? { status: 'paired', baseUrl: conn.baseUrl, api: createApi(conn), conn }
+        : { status: 'unpaired', baseUrl: null, api: null, conn: null },
     );
   },
   async pair(conn) {
     const me = await verify(conn);
     await saveConnection(conn);
-    set({ status: 'paired', baseUrl: conn.baseUrl, api: createApi(conn), me });
+    set({ status: 'paired', baseUrl: conn.baseUrl, api: createApi(conn), conn, me });
     return me;
   },
   async unpair() {
     await clearConnection();
-    set({ status: 'unpaired', baseUrl: null, api: null, me: null });
+    set({ status: 'unpaired', baseUrl: null, api: null, conn: null, me: null });
   },
 }));

@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { createQueryClient } from '@/api/query';
 import { useDatabaseMigrations } from '@/db/client';
+import { useBackgroundWork } from '@/features/background';
 import { fontAssets } from '@/design/fonts';
 import { Body, Caption } from '@/design/text';
 import { color, space } from '@/design/tokens';
@@ -50,9 +51,16 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
+      <BackgroundWork />
       <Stack screenOptions={{ headerShown: false }} />
     </QueryClientProvider>
   );
+}
+
+/** Veritabanı hazır olduktan sonra bağlanır: yükleme kuyruğu ve senkron. */
+function BackgroundWork() {
+  useBackgroundWork();
+  return null;
 }
 
 const styles = StyleSheet.create({

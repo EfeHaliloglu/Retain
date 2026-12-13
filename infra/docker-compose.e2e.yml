@@ -1,0 +1,59 @@
+# Uçtan uca test sunucusu (Faz 4.8): sahte dil modeli ve sahte yazıya dökme; anahtar yok, ücret yok.
+# Asıl sunucudan ayrı: kendi adı, veritabanı ve deposu var, 8001'de dinler. `.env` okunmaz.
+#   docker compose -f infra/docker-compose.e2e.yml up -d --build
+#   docker compose -f infra/docker-compose.e2e.yml exec api python -m app.cli pair --name e2e --url http://10.0.2.2:8001 --show-token
+#   docker compose -f infra/docker-compose.e2e.yml down -v      # bitince her şeyi siler
+name: retain-e2e
+
+x-env: &env
+  DATABASE_URL: postgresql+psycopg://retain:retain@db:5432/retain
+  LLM_PROVIDER: fake
+  STT_PROVIDER: fake
+  ANTHROPIC_API_KEY: ""
+  GEMINI_API_KEY: ""
+  GROQ_API_KEY: ""
+  MONTHLY_BUDGET_USD: "0"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: retain
+      POSTGRES_PASSWORD: retain
+      POSTGRES_DB: retain
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retain"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ../services/api
+    environment: *env
+    command: sh -c "python -m app.cli migrate && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    ports:
+      - "8001:8000"
+    volumes:
+      - storage:/data/storage
+      # Sahte sağlayıcının hazır yanıtları; imaja girmiyor (.dockerignore `tests`).
+      - ../services/api/tests/fixtures:/app/tests/fixtures:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: ../services/api
+    environment: *env
+    command: python -m app.worker
+    volumes:
+      - storage:/data/storage
+      # Sahte sağlayıcının hazır yanıtları; imaja girmiyor (.dockerignore `tests`).
+      - ../services/api/tests/fixtures:/app/tests/fixtures:ro
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  storage:

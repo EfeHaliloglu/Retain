@@ -1,0 +1,73 @@
+# Faz 4.8: elle eşleştirme → kısa ses dosyasını içe aktarma → oturum ekranında kart görme.
+# Sunucu sahte sağlayıcılarla çalışır (infra/docker-compose.e2e.yml). Hazırlık ve çalıştırma:
+#   apps/mobile/scripts/e2e.sh   (dosyayı emülatöre kopyalar, eşleştirme kodu üretir, akışı koşar)
+# Token yalnızca ortam değişkeniyle gelir (-e TOKEN=…); bu dosyaya ve depoya yazılmaz.
+# Metinler iki dilde de eşleşir (cihaz dili Türkçe ya da İngilizce olabilir).
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  FILE: fizik1_ders1_sample_4dk
+  COURSE: Fizik 1 E2E
+---
+# Geliştirme sürümü ACCESS_LOCAL_NETWORK bildiriyor (React Native debug manifest'i); Android 17'de
+# yerel ağdaki sunucuya (10.0.2.2) ulaşmak için verilmiş olmalı.
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+# Geliştirme başlatıcısı açılmadan verilen bağlantı yutuluyor; önce başlatıcıyı bekle.
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: exp+retain://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+# İlk açılışta geliştirme menüsü tanıtımı ekranın üstüne açılır.
+- extendedWaitUntil:
+    visible: "Continue|Adresi elle gir|Enter address"
+    timeout: 180000
+- tapOn:
+    text: "Continue"
+    optional: true
+# "Continue" menünün kendisini açık bırakıyor.
+- tapOn:
+    text: "Close"
+    optional: true
+- extendedWaitUntil:
+    visible: "Adresi elle gir|Enter address"
+    timeout: 30000
+
+# Eşleştirme
+- tapOn: "Adresi elle gir|Enter address"
+- tapOn: "Sunucu adresi|Server address"
+- inputText: ${SERVER}
+- tapOn: "Eşleştirme kodu|Pairing code"
+- inputText: ${TOKEN}
+- hideKeyboard
+- tapOn: "Bağlan|Connect"
+- extendedWaitUntil:
+    visible: "Ses dosyası içe aktar|Import an audio file"
+    timeout: 30000
+
+# Ders ve içe aktarma
+- tapOn: "Ses dosyası içe aktar|Import an audio file"
+- tapOn: "\\+ (Yeni ders|New course)"
+- inputText: ${COURSE}
+- tapOn: "Kaydet|Save"
+- assertVisible: ${COURSE}
+- tapOn: "Ses dosyası seç|Choose an audio file"
+- runFlow:
+    when:
+      notVisible: "${FILE}.*"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: "${FILE}.*"
+
+# İşleme → oturum (Özet ve Tanımlar sekmeleri yalnızca hazır oturumda var)
+- extendedWaitUntil:
+    visible: "Tanımlar|Definitions"
+    timeout: 300000
+- assertVisible: ".*${COURSE}"
+- tapOn: "Kartlar|Cards"
+- assertVisible: "Fizikteki üç temel büyüklük nedir\\?"
+- tapOn: "Döküm|Transcript"
+- assertNotVisible: "Döküm telefona henüz inmedi.*|The transcript has not reached.*"

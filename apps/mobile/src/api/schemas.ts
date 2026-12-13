@@ -145,3 +145,32 @@ export const pairingPayloadSchema = z.object({
   token: z.string().min(20),
 });
 export type PairingPayload = z.infer<typeof pairingPayloadSchema>;
+
+export type SyncPage = z.infer<typeof syncSchema>;
+
+/** İşleme ekranının 2 saniyede bir yokladığı durum (README §8.4). */
+export const statusSchema = z.object({
+  drafts_available: z.number(),
+  error: z.string().nullable(),
+  eta_seconds: z.number().nullable(),
+  regenerating: z.array(z.string()).default([]),
+  stages: z.array(z.object({ done: z.number(), key: z.string(), total: z.number() })),
+  status: z.enum(sessionStatuses),
+}) satisfies z.ZodType<S['StatusOut']>;
+export type SessionStatusOut = z.infer<typeof statusSchema>;
+
+/** Oturum paketinden yalnızca döküm: senkron akışında yok, oturum hazır olunca bir kez çekilir. */
+export const transcriptSchema = z.object({
+  transcript: z.array(
+    z.object({
+      avg_logprob: z.number().nullable(),
+      end_ms: z.number(),
+      idx: z.number(),
+      start_ms: z.number(),
+      text: z.string(),
+    }),
+  ),
+}) satisfies z.ZodType<Pick<S['SessionPackage'], 'transcript'>>;
+
+/** `PUT /v1/sessions/{id}` ve `finalize` yanıtı. */
+export { sessionSchema };

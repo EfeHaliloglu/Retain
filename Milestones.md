@@ -287,20 +287,21 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Durdur ve sor:** Sunucunun nerede duracağı. Bu fazda telefon ile sunucu aynı Wi-Fi'da olabilir; kalıcı karar Faz 9'da. Makinede Docker yok: Docker Desktop kurulumu ya da sunucuyu Docker'sız (`uv run` + yerel PostgreSQL) çalıştırma seçeneği kullanıcıya sorulur.
 
-- [ ] 4.1 Ders seçici (en basit hali: liste ve "Yeni ders" alt sayfası). **S**
-- [ ] 4.2 İçe aktarma: `expo-document-picker` ile ses dosyası seç, `documentDirectory` altına kopyala, oturumu yerelde oluştur. **S**
-- [ ] 4.3 `UploadQueue`: README §6.4 durum makinesi saf TypeScript olarak; SQLite'ta kalıcı; en fazla 2 eşzamanlı yükleme; üstel geri çekilme; bağlantı gelince tetiklenme. Jest testleri. **L**
-- [ ] 4.4 İşleme ekranı (README §8.4): `status` 2 saniyede bir ETag ile yoklanır; aşamalar düz liste; yükleme sırasında ufuk çizgisinde ilerleme ışığı. Yoğuşma animasyonu henüz yok, yalnızca geçiş. **M**
-- [ ] 4.5 Senkron: `pull.ts` ve `apply.ts` (upsert ve imleç); uygulama ön plana gelince ve işleme bitince çalışır. Jest testleri. **M**
-- [ ] 4.6 Oturum ekranı v1 (README §8.5): saat göğü başlığı; Özet (TL;DR, bölümler, anahtar noktalar), Tanımlar, Kartlar (salt okunur liste), Döküm. **L**
-- [ ] 4.7 Arşiv v1: oturumların düz listesi ve durum metni ("Yükleme bekliyor", "Tekrar dene"). Katman görünümü Faz 5'te. **S**
-- [ ] 4.8 Maestro E2E: elle adres girerek eşleştirme → kısa bir ses dosyasını içe aktarma → oturum ekranında kart görme (sunucu sahte sağlayıcılarla). **M**
+- [x] 4.1 Ders seçici (en basit hali: liste ve "Yeni ders" alt sayfası). **S**
+- [x] 4.2 İçe aktarma: `expo-document-picker` ile ses dosyası seç, `documentDirectory` altına kopyala, oturumu yerelde oluştur. **S**
+- [x] 4.3 `UploadQueue`: README §6.4 durum makinesi saf TypeScript olarak; SQLite'ta kalıcı; en fazla 2 eşzamanlı yükleme; üstel geri çekilme; bağlantı gelince tetiklenme. Jest testleri. **L**
+- [x] 4.4 İşleme ekranı (README §8.4): `status` 2 saniyede bir ETag ile yoklanır; aşamalar düz liste; yükleme sırasında ufuk çizgisinde ilerleme ışığı. Yoğuşma animasyonu henüz yok, yalnızca geçiş. **M**
+- [x] 4.5 Senkron: `pull.ts` ve `apply.ts` (upsert ve imleç); uygulama ön plana gelince ve işleme bitince çalışır. Jest testleri. **M**
+- [x] 4.6 Oturum ekranı v1 (README §8.5): saat göğü başlığı; Özet (TL;DR, bölümler, anahtar noktalar), Tanımlar, Kartlar (salt okunur liste), Döküm. **L**
+- [x] 4.7 Arşiv v1: oturumların düz listesi ve durum metni ("Yükleme bekliyor", "Tekrar dene"). Katman görünümü Faz 5'te. **S**
+- [x] 4.8 Maestro E2E: elle adres girerek eşleştirme → kısa bir ses dosyasını içe aktarma → oturum ekranında kart görme (sunucu sahte sağlayıcılarla). **M**
 
 **Kabul kriterleri**
 - [ ] Kullanıcı gerçek bir ders kaydını içe aktarıyor; özet, tanımlar ve kartlar telefonda görünüyor.
-- [ ] Yükleme sırasında uygulama kapatılıp açılınca yükleme kaldığı yerden devam ediyor.
-- [ ] İnternet yokken daha önce senkronlanmış oturum okunabiliyor.
-- [ ] Maestro akışı emülatörde geçiyor.
+  - Emülatörde sahte sağlayıcılarla 4 dk ve 54 dk'lık kayıtlarla doğrulandı; gerçek sağlayıcılarla S24'te deneme kredi/kota ve yeni APK bekliyor.
+- [x] Yükleme sırasında uygulama kapatılıp açılınca yükleme kaldığı yerden devam ediyor.
+- [x] İnternet yokken daha önce senkronlanmış oturum okunabiliyor.
+- [x] Maestro akışı emülatörde geçiyor.
 
 ---
 
