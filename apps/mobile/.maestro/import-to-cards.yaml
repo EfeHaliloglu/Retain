@@ -9,43 +9,7 @@ env:
   FILE: fizik1_ders1_sample_4dk
   COURSE: Fizik 1 E2E
 ---
-# Geliştirme sürümü ACCESS_LOCAL_NETWORK bildiriyor (React Native debug manifest'i); Android 17'de
-# yerel ağdaki sunucuya (10.0.2.2) ulaşmak için verilmiş olmalı.
-- launchApp:
-    clearState: true
-    permissions:
-      all: allow
-# Geliştirme başlatıcısı açılmadan verilen bağlantı yutuluyor; önce başlatıcıyı bekle.
-- extendedWaitUntil:
-    visible: "Development Build"
-    timeout: 60000
-- openLink: exp+retain://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
-# İlk açılışta geliştirme menüsü tanıtımı ekranın üstüne açılır.
-- extendedWaitUntil:
-    visible: "Continue|Adresi elle gir|Enter address"
-    timeout: 180000
-- tapOn:
-    text: "Continue"
-    optional: true
-# "Continue" menünün kendisini açık bırakıyor.
-- tapOn:
-    text: "Close"
-    optional: true
-- extendedWaitUntil:
-    visible: "Adresi elle gir|Enter address"
-    timeout: 30000
-
-# Eşleştirme
-- tapOn: "Adresi elle gir|Enter address"
-- tapOn: "Sunucu adresi|Server address"
-- inputText: ${SERVER}
-- tapOn: "Eşleştirme kodu|Pairing code"
-- inputText: ${TOKEN}
-- hideKeyboard
-- tapOn: "Bağlan|Connect"
-- extendedWaitUntil:
-    visible: "Ses dosyası içe aktar|Import an audio file"
-    timeout: 30000
+- runFlow: common/start-and-pair.yaml
 
 # Ders ve içe aktarma
 - tapOn: "Ses dosyası içe aktar|Import an audio file"

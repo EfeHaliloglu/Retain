@@ -1,0 +1,26 @@
+# Faz 5.9: yalnızca nottan oluşan oturum (README akış F). Sahte sağlayıcılı sunucuda notlar
+# özet, kart ve teste döner; dökümde not "Notun" etiketiyle görünür.
+# Çalıştırma: apps/mobile/scripts/e2e.sh note-to-cards
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  NOTE: Temel büyüklükler kütle, uzunluk ve zaman. Vizede çıkacak.
+---
+- runFlow: common/start-and-pair.yaml
+
+- tapOn: "Not yaz|Write notes"
+- tapOn: "Notların|Your notes"
+- inputText: ${NOTE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kart ve özet çıkar|Make cards and summary"
+- tapOn: "Kart ve özet çıkar|Make cards and summary"
+
+- extendedWaitUntil:
+    visible: "Tanımlar|Definitions"
+    timeout: 300000
+- tapOn: "Kartlar|Cards"
+- assertVisible: "Fizikteki üç temel büyüklük nedir\\?"
+- tapOn: "Döküm|Transcript"
+- assertVisible: "Notun|Your note"
+- assertVisible: "${NOTE}"

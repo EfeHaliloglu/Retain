@@ -23,7 +23,7 @@ import { isApiError } from '@/api/errors';
 import { db } from '@/db/client';
 import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
-import { Button, Horizon, Slab } from '@/design/components';
+import { Button, Horizon, Markdown, Slab } from '@/design/components';
 import { Body, BodyStrong, Caption, CardFront, Display, Title, UI } from '@/design/text';
 import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
 import { syncInBackground, useUploads } from '@/features/background';
@@ -309,7 +309,7 @@ function Embedded({ item }: { item: Extract<TimelineEntry, { kind: 'note' | 'boa
       <Caption tone="muted">{item.atMs !== null ? formatClock(item.atMs) : ''}</Caption>
       <View style={[styles.embedded, item.kind === 'note' ? styles.noteEdge : styles.boardEdge]}>
         <Caption tone={item.kind === 'note' ? 'attention' : 'accent'}>{label}</Caption>
-        <Body selectable>{item.text}</Body>
+        {item.kind === 'board' ? <Markdown text={item.text} /> : <Body selectable>{item.text}</Body>}
         {item.kind === 'board' && item.uncertain && <Caption tone="muted">{t.uncertain}</Caption>}
       </View>
     </View>

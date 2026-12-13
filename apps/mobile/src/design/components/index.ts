@@ -4,3 +4,4 @@ export { Horizon } from './horizon';
 export { Sky, useSkyColors } from './sky';
 export { Slab } from './slab';
 export { Sun } from './sun';
+export { Markdown } from './markdown';

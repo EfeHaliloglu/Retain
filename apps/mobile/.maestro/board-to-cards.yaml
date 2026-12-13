@@ -1,0 +1,31 @@
+# Faz 5.6: yalnızca tahta fotoğrafından oturum (README akış B), fotoğraf galeriden seçilir.
+# e2e.sh örnek bir tahta fotoğrafını emülatörün galerisine koyar.
+# Çalıştırma: apps/mobile/scripts/e2e.sh board-to-cards
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+---
+- runFlow: common/start-and-pair.yaml
+
+- tapOn: "Tahtayı çek|Snap the board"
+- tapOn: "Galeriden seç|Pick from gallery"
+# Android fotoğraf seçicisi: en yeni fotoğraf ilk sırada.
+- extendedWaitUntil:
+    visible: "Photo taken.*|.*çekil.*"
+    timeout: 20000
+- tapOn:
+    text: "Photo taken.*|.*çekil.*"
+    index: 0
+- tapOn:
+    text: "Add.*|Ekle.*|Done|Bitti"
+    optional: true
+- extendedWaitUntil:
+    visible: "1 / 10.*"
+    timeout: 30000
+- tapOn: "Kart ve özet çıkar|Make cards and summary"
+
+- extendedWaitUntil:
+    visible: "Tanımlar|Definitions"
+    timeout: 300000
+- tapOn: "Döküm|Transcript"
+- assertVisible: "Tahta|Board"
