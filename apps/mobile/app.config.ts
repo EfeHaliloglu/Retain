@@ -4,6 +4,10 @@ import type { ExpoConfig } from 'expo/config';
 // (README §10). EAS derlemede EAS_BUILD_PROFILE'ı verir; yerelde `expo start` geliştirmedir.
 const profile = process.env.EAS_BUILD_PROFILE;
 const allowCleartext = profile === undefined || profile === 'development';
+// Geliştirme derlemesi yalnızca S24'ün mimarisi için: 4 mimariyle Skia ve worklets'in C++
+// derlemesi EAS ücretsiz makinesinin belleğini aşıp Gradle'ı düşürdü. Sürüm APK'sı evrensel
+// kalır (README §6.9).
+const buildArchs = profile === 'development' ? ['arm64-v8a'] : undefined;
 
 // Uygulama kimliği README §6.9'da sabitlendi: paket adı ilk kurulumdan sonra değişmez.
 const config: ExpoConfig = {
@@ -51,7 +55,7 @@ const config: ExpoConfig = {
       },
     ],
     'expo-sharing',
-    ['expo-build-properties', { android: { usesCleartextTraffic: allowCleartext } }],
+    ['expo-build-properties', { android: { usesCleartextTraffic: allowCleartext, buildArchs } }],
     [
       'expo-camera',
       {
