@@ -9,6 +9,9 @@ env:
 - runFlow: common/start-and-pair.yaml
 
 - tapOn: "Not yaz|Write notes"
+# Önceki akışın dersi "son kullanılan" olarak seçili gelebilir; o derste aynı kart zaten var ve
+# sunucu tekrarını atar. Bu akış derssiz oturumla çalışır.
+- tapOn: "Derssiz|No course"
 - tapOn: "Notların|Your notes"
 - inputText: ${NOTE}
 - hideKeyboard

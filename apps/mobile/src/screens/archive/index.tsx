@@ -1,12 +1,22 @@
 /**
- * Arşiv v1 (README §8.9, Faz 4.7): oturumların düz listesi, en yeni üstte. Sağda durum metni
- * ("Yükleme bekliyor", "Tekrar dene"); katman görünümü, arama ve ders filtresi Faz 5'te.
- * Veri telefondan okunur; aşağı çekince senkron çalışır, internet yoksa liste yine görünür.
+ * Arşiv (README §8.9, Faz 4.7 + 5.12): üstte arama ve yatay ders filtresi; oturumlar köşesiz
+ * katmanlar halinde, en yeni üstte. Katmanın kalınlığı süreyle orantılı, sol kenarı oturumun saat
+ * göğü. Sağda durum metni ("Yükleme bekliyor", "Tekrar dene"). Veri telefondan okunur; aşağı
+ * çekince senkron çalışır, internet yoksa liste yine görünür.
  */
 import { count, desc, eq, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { db } from '@/db/client';
@@ -14,11 +24,13 @@ import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
 import { Button, Slab } from '@/design/components';
 import { Caption, Display, Title, UI } from '@/design/text';
-import { color, measure, skyForDate, space, touch } from '@/design/tokens';
+import { forFontScale, type } from '@/design/type';
+import { color, measure, radius, skyForDate, slab, space, touch } from '@/design/tokens';
 import { useUploads, syncInBackground } from '@/features/background';
-import { archiveStatus, type ArchiveStatus } from '@/features/session/view';
+import { archiveStatus, layerHeight, matchesQuery, type ArchiveStatus } from '@/features/session/view';
 import { sessionUpload, type UploadTask } from '@/features/upload/queue';
-import { fill, formatDay, formatPercent, strings } from '@/i18n';
+import { fill, formatDay, formatPercent, lang, strings } from '@/i18n';
+import { Chip } from '@/screens/shared/session-setup';
 
 const t = strings.archive;
 
@@ -29,8 +41,13 @@ type Row = {
   recordedAt: Date | null;
   createdAt: Date;
   durationMs: number | null;
+  courseId: string | null;
   courseTitle: string | null;
+  tldr: string | null;
 };
+
+/** Ders filtresi: bütün oturumlar, derssizler ya da bir ders. */
+type Filter = { kind: 'all' } | { kind: 'none' } | { kind: 'course'; id: string };
 
 async function loadRows() {
   const sessions: Row[] = await db
@@ -41,10 +58,13 @@ async function loadRows() {
       recordedAt: schema.sessions.recordedAt,
       createdAt: schema.sessions.createdAt,
       durationMs: schema.sessions.durationMs,
+      courseId: schema.sessions.courseId,
       courseTitle: schema.courses.title,
+      tldr: schema.summaries.tldr,
     })
     .from(schema.sessions)
     .leftJoin(schema.courses, eq(schema.courses.id, schema.sessions.courseId))
+    .leftJoin(schema.summaries, eq(schema.summaries.sessionId, schema.sessions.id))
     .orderBy(
       desc(sql`coalesce(${schema.sessions.recordedAt}, ${schema.sessions.createdAt})`),
       desc(schema.sessions.createdAt),
@@ -61,9 +81,22 @@ async function loadRows() {
   };
 }
 
+/** Filtre çipleri: yalnızca oturumu olan dersler, ad sırasıyla; derssiz oturum varsa "Derssiz". */
+function courseChips(rows: readonly Row[]) {
+  const seen = new Map<string, string>();
+  let none = false;
+  for (const r of rows) {
+    if (r.courseId && r.courseTitle) seen.set(r.courseId, r.courseTitle);
+    else none = true;
+  }
+  const courses = [...seen].map(([id, title]) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title, lang));
+  return { courses, none };
+}
+
 export function ArchiveScreen() {
   const insets = useSafeAreaInsets();
-  const live = useLive(['sessions', 'courses', 'cards', 'upload_tasks'], loadRows, [], {
+  const { fontScale } = useWindowDimensions();
+  const live = useLive(['sessions', 'courses', 'cards', 'summaries', 'upload_tasks'], loadRows, [], {
     sessions: [] as Row[],
     cards: new Map<string, number>(),
     tasks: [] as UploadTask[],
@@ -72,6 +105,8 @@ export function ArchiveScreen() {
   useUploads((s) => s.tick); // ilerleme yüzdesi için yeniden çiz
   const syncFailed = useUploads((s) => s.syncFailed);
   const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>({ kind: 'all' });
 
   async function refresh() {
     setRefreshing(true);
@@ -80,6 +115,13 @@ export function ArchiveScreen() {
   }
 
   const { sessions, cards, tasks } = live.data;
+  const chips = courseChips(sessions);
+  const shown = sessions.filter(
+    (r) =>
+      (filter.kind === 'all' || (filter.kind === 'none' ? r.courseId === null : r.courseId === filter.id)) &&
+      matchesQuery([r.title, r.courseTitle, r.tldr], query, lang),
+  );
+  const filtering = filter.kind !== 'all' || query.trim().length > 0;
 
   function statusOf(id: string, status: schema.SessionStatus): ArchiveStatus {
     const mine = tasks.filter((x) => x.sessionId === id);
@@ -91,6 +133,7 @@ export function ArchiveScreen() {
   return (
     <FlatList
       style={styles.root}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
         styles.content,
         {
@@ -98,7 +141,7 @@ export function ArchiveScreen() {
           paddingBottom: insets.bottom + space.xxl,
         },
       ]}
-      data={sessions}
+      data={shown}
       keyExtractor={(s) => s.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.dew} />}
       ListHeaderComponent={
@@ -112,11 +155,51 @@ export function ArchiveScreen() {
             {__DEV__ && <Button label={t.dev} onPress={() => router.push('/dev/menu')} />}
           </View>
           {syncFailed && <Caption tone="muted">{t.syncFailed}</Caption>}
+          {sessions.length > 0 && (
+            <>
+              <TextInput
+                accessibilityLabel={t.search}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t.searchHint}
+                placeholderTextColor={color.chalkMuted}
+                returnKeyType="search"
+                clearButtonMode="while-editing"
+                style={[styles.search, forFontScale(type.ui, fontScale)]}
+              />
+              {(chips.courses.length > 0 || chips.none) && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  accessibilityLabel={t.filter}
+                  contentContainerStyle={styles.chips}
+                  style={styles.chipRow}
+                >
+                  <Chip label={t.all} selected={filter.kind === 'all'} onPress={() => setFilter({ kind: 'all' })} />
+                  {chips.courses.map((c) => (
+                    <Chip
+                      key={c.id}
+                      label={c.title}
+                      selected={filter.kind === 'course' && filter.id === c.id}
+                      onPress={() => setFilter({ kind: 'course', id: c.id })}
+                    />
+                  ))}
+                  {chips.none && (
+                    <Chip
+                      label={t.noCourse}
+                      selected={filter.kind === 'none'}
+                      onPress={() => setFilter({ kind: 'none' })}
+                    />
+                  )}
+                </ScrollView>
+              )}
+            </>
+          )}
         </View>
       }
-      ListEmptyComponent={live.loaded ? <Caption tone="muted">{t.empty}</Caption> : undefined}
+      ListEmptyComponent={live.loaded ? <Caption tone="muted">{filtering ? t.noMatch : t.empty}</Caption> : undefined}
       renderItem={({ item }) => (
-        <SessionRow
+        <SessionLayer
           row={item}
           cards={cards.get(item.id) ?? 0}
           status={statusOf(item.id, item.status)}
@@ -127,7 +210,7 @@ export function ArchiveScreen() {
   );
 }
 
-function SessionRow({
+function SessionLayer({
   row,
   cards,
   status,
@@ -139,24 +222,25 @@ function SessionRow({
   onRetry: () => void;
 }) {
   const when = row.recordedAt ?? row.createdAt;
-  const meta = [
-    row.courseTitle ?? t.noCourse,
-    formatDay(when),
-    row.durationMs ? fill(t.minutes, { n: Math.round(row.durationMs / 60_000) }) : null,
-  ]
+  const date = [formatDay(when), row.durationMs ? fill(t.minutes, { n: Math.round(row.durationMs / 60_000) }) : null]
     .filter(Boolean)
     .join(' · ');
+  const title = row.title ?? t.untitled;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${title}, ${row.courseTitle ?? t.noCourse}, ${date}`}
       onPress={() => router.push({ pathname: '/session/[id]', params: { id: row.id } })}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <Slab sky={skyForDate(when)}>
+      <Slab layer sky={skyForDate(when)} height={layerHeight(row.durationMs)}>
         <View style={styles.row}>
           <View style={styles.rowText}>
-            <Title numberOfLines={2}>{row.title ?? t.untitled}</Title>
-            <Caption tone="muted">{meta}</Caption>
+            <Title numberOfLines={2}>{title}</Title>
+            <Caption tone="muted" numberOfLines={1}>
+              {row.courseTitle ?? t.noCourse}
+            </Caption>
+            <Caption tone="muted">{date}</Caption>
           </View>
           <StatusText status={status} cards={cards} onRetry={onRetry} />
         </View>
@@ -196,13 +280,24 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.night.base },
   content: {
     padding: space.lg,
-    gap: space.md,
+    // Katmanlar üst üste: aralarında yalnızca ince bir zemin çizgisi.
+    gap: slab.layerGap,
     maxWidth: measure.maxWidth,
     width: '100%',
     alignSelf: 'center',
   },
-  header: { gap: space.lg, marginBottom: space.md },
+  header: { gap: space.lg, marginBottom: space.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  search: {
+    color: color.chalk,
+    minHeight: touch.min,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.slab,
+    backgroundColor: color.night.rim,
+  },
+  // Çip satırı ekran kenarına kadar kayar.
+  chipRow: { marginHorizontal: -space.lg },
+  chips: { gap: space.sm, paddingHorizontal: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowText: { flex: 1, gap: space.xs },
   retry: { minHeight: touch.min, justifyContent: 'center' },

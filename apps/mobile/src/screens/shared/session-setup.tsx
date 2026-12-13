@@ -1,8 +1,10 @@
 /**
  * Yeni oturum ayarları (İçe aktar, Not yaz, Tahtayı çek): ders seçimi ("Yeni ders" dahil) ve mod
  * (Ders / Toplantı, Faz 5.11). Dersler canlı listedir; aynı adda ders varsa yenisi açılmaz.
+ * Ders kendiliğinden seçili gelir (README §8.2): önce ders programındaki o saatin dersi (S10),
+ * yoksa son kullanılan ders. Kullanıcı bir kez seçince o seçim kalır.
  */
-import { asc, eq } from 'drizzle-orm';
+import { asc, desc, eq, isNotNull } from 'drizzle-orm';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -14,6 +16,7 @@ import { Caption, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
+import { courseAt, type Slot } from '@/features/schedule/slots';
 import { createLocalCourse, type SessionMode } from '@/features/upload/enqueue';
 import { lang, strings } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -33,12 +36,34 @@ const loadCourses = (): Promise<Course[]> =>
     .where(eq(schema.courses.archived, false))
     .orderBy(asc(schema.courses.title));
 
+export const loadSlots = (): Promise<Slot[]> => db.select().from(schema.scheduleSlots);
+
+async function loadDefaults() {
+  const slots = await loadSlots();
+  const [last] = await db
+    .select({ courseId: schema.sessions.courseId })
+    .from(schema.sessions)
+    .where(isNotNull(schema.sessions.courseId))
+    .orderBy(desc(schema.sessions.createdAt))
+    .limit(1);
+  return { slots, lastCourseId: last?.courseId ?? null };
+}
+
 /** Seçili ders ve modu tutar; `course` seçili dersin satırı (derssizse `null`). */
 export function useSessionSetup() {
   const courses = useLive(['courses'], loadCourses, [], [] as Course[]);
-  const [courseId, setCourseId] = useState<string | null>(null);
+  const defaults = useLive(['schedule_slots', 'sessions'], loadDefaults, [], {
+    slots: [] as Slot[],
+    lastCourseId: null as string | null,
+  });
+  const [now] = useState(() => new Date());
+  // `undefined`: kullanıcı henüz seçmedi, varsayılan geçerli.
+  const [picked, setCourseId] = useState<string | null | undefined>(undefined);
   const [mode, setMode] = useState<SessionMode>('lecture');
   const meetingStudy = useSettings((s) => s.meetingStudy);
+  const active = (id: string | null) => (id && courses.data.some((c) => c.id === id) ? id : null);
+  const courseId =
+    picked !== undefined ? picked : (active(courseAt(defaults.data.slots, now)) ?? active(defaults.data.lastCourseId));
   const course = courses.data.find((c) => c.id === courseId) ?? null;
   const studyOutputs = mode === 'meeting' ? meetingStudy : true;
   return { courses: courses.data, courseId, setCourseId, course, mode, setMode, studyOutputs };
@@ -48,6 +73,38 @@ export type SessionSetup = ReturnType<typeof useSessionSetup>;
 
 export function SessionSetupFields({ setup }: { setup: SessionSetup }) {
   const { courses, courseId, setCourseId, mode, setMode, studyOutputs } = setup;
+  return (
+    <>
+      <CoursePicker courses={courses} value={courseId} onChange={setCourseId} />
+
+      <View style={styles.section}>
+        <Caption tone="muted">{t.mode}</Caption>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          <Chip label={t.lecture} selected={mode === 'lecture'} onPress={() => setMode('lecture')} />
+          <Chip label={t.meeting} selected={mode === 'meeting'} onPress={() => setMode('meeting')} />
+        </View>
+        {mode === 'meeting' && (
+          <Caption tone="muted">{studyOutputs ? t.meetingNote : `${t.meetingNote} ${t.meetingNoStudy}`}</Caption>
+        )}
+      </View>
+    </>
+  );
+}
+
+/** Ders çipleri ve "Yeni ders". `allowNone` yanlışsa "Derssiz" yok (ders programı). */
+export function CoursePicker({
+  courses,
+  value,
+  onChange,
+  allowNone = true,
+}: {
+  courses: readonly Course[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+  allowNone?: boolean;
+}) {
+  const courseId = value;
+  const setCourseId = onChange;
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
 
@@ -64,44 +121,31 @@ export function SessionSetupFields({ setup }: { setup: SessionSetup }) {
   }
 
   return (
-    <>
-      <View style={styles.section}>
-        <Caption tone="muted">{t.course}</Caption>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          <Chip label={t.noCourse} selected={courseId === null} onPress={() => setCourseId(null)} />
-          {courses.map((c) => (
-            <Chip key={c.id} label={c.title} selected={c.id === courseId} onPress={() => setCourseId(c.id)} />
-          ))}
-          {!adding && <Chip label={`+ ${t.newCourse}`} onPress={() => setAdding(true)} />}
-        </View>
-        {adding && (
-          <View style={styles.section}>
-            <NameField value={name} onChangeText={setName} onSubmit={saveCourse} />
-            <View style={styles.row}>
-              <Button label={t.save} primary disabled={!name.trim()} onPress={saveCourse} />
-              <Button
-                label={t.cancel}
-                onPress={() => {
-                  setAdding(false);
-                  setName('');
-                }}
-              />
-            </View>
+    <View style={styles.section}>
+      <Caption tone="muted">{t.course}</Caption>
+      <View style={styles.chips} accessibilityRole="radiogroup">
+        {allowNone && <Chip label={t.noCourse} selected={courseId === null} onPress={() => setCourseId(null)} />}
+        {courses.map((c) => (
+          <Chip key={c.id} label={c.title} selected={c.id === courseId} onPress={() => setCourseId(c.id)} />
+        ))}
+        {!adding && <Chip label={`+ ${t.newCourse}`} onPress={() => setAdding(true)} />}
+      </View>
+      {adding && (
+        <View style={styles.section}>
+          <NameField value={name} onChangeText={setName} onSubmit={saveCourse} />
+          <View style={styles.row}>
+            <Button label={t.save} primary disabled={!name.trim()} onPress={saveCourse} />
+            <Button
+              label={t.cancel}
+              onPress={() => {
+                setAdding(false);
+                setName('');
+              }}
+            />
           </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <Caption tone="muted">{t.mode}</Caption>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          <Chip label={t.lecture} selected={mode === 'lecture'} onPress={() => setMode('lecture')} />
-          <Chip label={t.meeting} selected={mode === 'meeting'} onPress={() => setMode('meeting')} />
         </View>
-        {mode === 'meeting' && (
-          <Caption tone="muted">{studyOutputs ? t.meetingNote : `${t.meetingNote} ${t.meetingNoStudy}`}</Caption>
-        )}
-      </View>
-    </>
+      )}
+    </View>
   );
 }
 

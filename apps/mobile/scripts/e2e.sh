@@ -58,6 +58,17 @@ pair_token() {
   printf '%s\n' "$out" | sed -n 's/^Token [^:]*: *//p' | tr -d '\r\n'
 }
 
+# Ders programı akışı için şu anı kapsayan bir ders saati (gün adı iki dilde).
+DAYS_TR=(Pzt Sal Çar Per Cum Cmt Paz)
+DAYS_EN=(Mon Tue Wed Thu Fri Sat Sun)
+NOW_MIN=$((10#$(date +%H) * 60 + 10#$(date +%M)))
+S=$((NOW_MIN > 30 ? NOW_MIN - 30 : 0))
+E=$((NOW_MIN + 60 < 1439 ? NOW_MIN + 60 : 1439))
+DAY_IDX=$(($(date +%u) - 1))
+SLOT_ENV=(-e "DAY_TR=${DAYS_TR[$DAY_IDX]}" -e "DAY_EN=${DAYS_EN[$DAY_IDX]}"
+  -e "START=$(printf '%02d:%02d' $((S / 60)) $((S % 60)))"
+  -e "END=$(printf '%02d:%02d' $((E / 60)) $((E % 60)))")
+
 echo "3/3 Maestro: ${FLOWS[*]}"
 STATUS=0
 for flow in "${FLOWS[@]}"; do
@@ -65,7 +76,7 @@ for flow in "${FLOWS[@]}"; do
   [ -n "$TOKEN" ] || { echo "eşleştirme kodu alınamadı" >&2; exit 1; }
   echo "--- $flow"
   set +e
-  "$MAESTRO" --device "$DEVICE" test --debug-output "$WORK/debug-$flow" -e TOKEN="$TOKEN" \
+  "$MAESTRO" --device "$DEVICE" test --debug-output "$WORK/debug-$flow" -e TOKEN="$TOKEN" "${SLOT_ENV[@]}" \
     "$ROOT/apps/mobile/.maestro/$flow.yaml" 2>&1 | sed "s/$TOKEN/<gizli>/g" | grep -v '^WARNING'
   RC=${PIPESTATUS[0]}
   set -e

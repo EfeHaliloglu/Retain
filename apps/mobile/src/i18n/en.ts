@@ -3,7 +3,8 @@ import type { Strings } from './types';
 
 export const en: Strings = {
   boot: {
-    dbError: 'The database on this phone could not be opened. Close and reopen the app; if it keeps happening, send the details to the developer.',
+    dbError:
+      'The database on this phone could not be opened. Close and reopen the app; if it keeps happening, send the details to the developer.',
   },
   dev: {
     menuTitle: 'Developer',
@@ -31,6 +32,8 @@ export const en: Strings = {
     haptics: 'Haptics',
     reduceMotion: 'Reduced motion',
     reduceMotionNote: 'The horizon transition becomes a short fade and the clouds stop.',
+    timetable: 'Timetable',
+    timetableOpen: 'Edit class times',
     outputs: 'Outputs',
     meetingStudy: 'Make cards and quiz for meetings',
     meetingStudyNote: 'When off, meetings only get a summary, decisions and action items.',
@@ -53,10 +56,12 @@ export const en: Strings = {
     problems: {
       not_retain_qr: 'This is not a Retain QR code. Scan the code shown by the pair command on the server.',
       bad_url: 'The address could not be read. Example: 192.168.1.20:8000',
-      insecure_url: 'This build only connects to https addresses. Serve the server over https with Tailscale or a tunnel.',
+      insecure_url:
+        'This build only connects to https addresses. Serve the server over https with Tailscale or a tunnel.',
       bad_token: 'The pairing code is missing or wrong. Paste the whole code without spaces.',
       unauthorized: 'The server did not recognize this code. Create a new pairing code on the server and try again.',
-      unreachable: 'The server could not be reached. Check that the phone and computer are on the same network and the server is running.',
+      unreachable:
+        'The server could not be reached. Check that the phone and computer are on the same network and the server is running.',
       server_error: 'The server sent an unexpected response. Update the server and try again.',
     },
   },
@@ -116,12 +121,34 @@ export const en: Strings = {
     howTo:
       '1. Pick a strategy. 2. Tap "Start recording". 3. Turn off the screen and wait 30 minutes. 4. Turn on the screen and tap "Stop recording". 5. Send session.json with "Share result".',
   },
+  schedule: {
+    title: 'Timetable',
+    note: 'During class time (from 15 minutes before) new sessions start with that course selected.',
+    empty: 'No class times yet.',
+    add: 'Add class time',
+    edit: 'Edit class time',
+    day: 'Day',
+    start: 'Start',
+    end: 'End',
+    timeHint: 'e.g. 09:30',
+    save: 'Save',
+    cancel: 'Cancel',
+    remove: 'Delete',
+    removeConfirm: 'Delete this class time?',
+    needCourse: 'Pick a course first, or add a new one.',
+    badTime: 'Write the time like 09:30.',
+    endBeforeStart: 'The end must be after the start.',
+    overlap: 'This overlaps another class on the same day.',
+    slot: '{day} {start}–{end}, {course}',
+    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  },
   archive: {
     title: 'Archive',
     import: 'Import an audio file',
     note: 'Write notes',
     board: 'Snap the board',
-    empty: 'No sessions yet. Start by importing a lecture you recorded with your phone\'s recorder app.',
+    empty: "No sessions yet. Start by importing a lecture you recorded with your phone's recorder app.",
     settings: 'Settings',
     dev: 'Developer',
     noCourse: 'No course',
@@ -134,6 +161,11 @@ export const en: Strings = {
     processing: 'Processing',
     failed: 'Could not process',
     syncFailed: 'Could not reach the server; showing what is on this phone.',
+    search: 'Search',
+    searchHint: 'Search titles, courses or summaries',
+    all: 'All',
+    filter: 'Course filter',
+    noMatch: 'No sessions match this search.',
   },
   setup: {
     course: 'Course',
@@ -173,7 +205,7 @@ export const en: Strings = {
     title: 'Import',
     pick: 'Choose an audio file',
     pickNote:
-      'Pick a lecture you recorded with your phone\'s recorder app (m4a, mp3, wav…). The file moves into the app; without internet it uploads once you are back online.',
+      "Pick a lecture you recorded with your phone's recorder app (m4a, mp3, wav…). The file moves into the app; without internet it uploads once you are back online.",
     preparing: 'Preparing file {p}',
     unsupported: 'This file type is not supported. Choose m4a, mp3, wav, flac, ogg or opus.',
     copyFailed: 'Could not move the file into the app. Make sure the phone has free space and try again.',

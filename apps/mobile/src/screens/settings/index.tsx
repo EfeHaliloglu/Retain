@@ -96,6 +96,16 @@ export function SettingsScreen() {
         />
       </Section>
 
+      <Section title={t.timetable}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/schedule')}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        >
+          <UI tone="accent">{t.timetableOpen}</UI>
+        </Pressable>
+      </Section>
+
       <Section title={t.outputs}>
         <Toggle
           label={t.meetingStudy}

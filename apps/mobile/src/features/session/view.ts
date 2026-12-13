@@ -126,3 +126,17 @@ export function buildTimeline(
   flush(Infinity);
   return out;
 }
+
+/** Arşiv katmanının kalınlığı (README §7.5): en az 56 dp, dakika başına 1 dp, en çok 200 dp. */
+export function layerHeight(durationMs: number | null): number {
+  const min = durationMs ? durationMs / 60_000 : 0;
+  return Math.round(Math.min(200, 56 + min));
+}
+
+/** Arşiv araması: her kelime başlıkta, ders adında ya da özette geçmeli (Türkçe büyük/küçük harf). */
+export function matchesQuery(fields: readonly (string | null | undefined)[], query: string, locale = 'tr-TR'): boolean {
+  const words = query.toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = fields.filter(Boolean).join('\n').toLocaleLowerCase(locale);
+  return words.every((w) => hay.includes(w));
+}

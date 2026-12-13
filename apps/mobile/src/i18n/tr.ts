@@ -1,7 +1,8 @@
 /** Kullanıcıya görünen bütün Türkçe metinler (README §0 kural 7). */
 export const tr = {
   boot: {
-    dbError: 'Telefondaki veritabanı açılamadı. Uygulamayı kapatıp yeniden aç; sorun sürerse ayrıntıyı geliştiriciye gönder.',
+    dbError:
+      'Telefondaki veritabanı açılamadı. Uygulamayı kapatıp yeniden aç; sorun sürerse ayrıntıyı geliştiriciye gönder.',
   },
   dev: {
     menuTitle: 'Geliştirici',
@@ -29,6 +30,8 @@ export const tr = {
     haptics: 'Titreşim',
     reduceMotion: 'Azaltılmış hareket',
     reduceMotionNote: 'Ufuk geçişi kısa bir geçişe döner, bulutlar durur.',
+    timetable: 'Ders programı',
+    timetableOpen: 'Ders saatlerini düzenle',
     outputs: 'Çıktılar',
     meetingStudy: 'Toplantıda kart ve test üret',
     meetingStudyNote: 'Kapalıyken toplantıdan yalnızca özet, kararlar ve aksiyonlar çıkar.',
@@ -51,7 +54,8 @@ export const tr = {
     problems: {
       not_retain_qr: 'Bu bir Retain QR kodu değil. Sunucudaki eşleştirme komutunun gösterdiği kodu okut.',
       bad_url: 'Adres okunamadı. Örnek: 192.168.1.20:8000',
-      insecure_url: 'Bu sürüm yalnızca https adresine bağlanır. Sunucuyu Tailscale veya bir tünelle https üzerinden aç.',
+      insecure_url:
+        'Bu sürüm yalnızca https adresine bağlanır. Sunucuyu Tailscale veya bir tünelle https üzerinden aç.',
       bad_token: 'Eşleştirme kodu eksik veya hatalı. Kodun tamamını boşluksuz yapıştır.',
       unauthorized: 'Sunucu bu kodu tanımadı. Sunucuda yeni bir eşleştirme kodu üret ve tekrar dene.',
       unreachable: 'Sunucuya ulaşılamadı. Telefonla bilgisayar aynı ağda mı, sunucu açık mı, kontrol et.',
@@ -113,6 +117,28 @@ export const tr = {
     howTo:
       '1. Stratejiyi seç. 2. "Kaydı başlat"a dokun. 3. Ekranı kapat ve 30 dakika bekle. 4. Ekranı aç, "Kaydı bitir"e dokun. 5. "Sonucu paylaş" ile session.json dosyasını gönder.',
   },
+  schedule: {
+    title: 'Ders programı',
+    note: 'Ders saatinde (15 dakika öncesinden itibaren) yeni oturum açınca o ders kendiliğinden seçili gelir.',
+    empty: 'Henüz ders saati yok.',
+    add: 'Ders saati ekle',
+    edit: 'Ders saatini düzenle',
+    day: 'Gün',
+    start: 'Başlangıç',
+    end: 'Bitiş',
+    timeHint: 'ör. 09:30',
+    save: 'Kaydet',
+    cancel: 'Vazgeç',
+    remove: 'Sil',
+    removeConfirm: 'Bu ders saati silinsin mi?',
+    needCourse: 'Önce bir ders seç ya da yeni ders ekle.',
+    badTime: 'Saati 09:30 biçiminde yaz.',
+    endBeforeStart: 'Bitiş, başlangıçtan sonra olmalı.',
+    overlap: 'Bu saat aynı gündeki başka bir dersle çakışıyor.',
+    slot: '{day} {start}–{end}, {course}',
+    days: ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'],
+    daysShort: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+  },
   archive: {
     title: 'Arşiv',
     import: 'Ses dosyası içe aktar',
@@ -131,6 +157,11 @@ export const tr = {
     processing: 'İşleniyor',
     failed: 'İşlenemedi',
     syncFailed: 'Sunucuya ulaşılamadı; telefondakiler gösteriliyor.',
+    search: 'Ara',
+    searchHint: 'Başlık, ders ya da özette ara',
+    all: 'Tümü',
+    filter: 'Ders filtresi',
+    noMatch: 'Bu aramaya uyan oturum yok.',
   },
   setup: {
     course: 'Ders',

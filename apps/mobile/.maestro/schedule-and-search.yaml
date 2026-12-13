@@ -1,0 +1,61 @@
+# Faz 5.12–5.13: ders programına şu anki saati gir → "Not yaz" o dersi seçili açsın →
+# oturum hazır olunca arşivde arama ve ders filtresi.
+# e2e.sh DAY_TR ve DAY_EN (ör. Pzt, Mon), START ve END (şu anı kapsayan saat) değişkenlerini verir.
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  COURSE: Kimya E2E
+---
+- runFlow: common/start-and-pair.yaml
+
+# Ders programı
+- tapOn: "Ayarlar|Settings"
+- scrollUntilVisible:
+    element: "Ders saatlerini düzenle|Edit class times"
+- tapOn: "Ders saatlerini düzenle|Edit class times"
+- tapOn: "\\+ (Ders saati ekle|Add class time)"
+- tapOn: "\\+ (Yeni ders|New course)"
+- inputText: ${COURSE}
+- tapOn: "Kaydet|Save"
+- tapOn: "${DAY_TR}|${DAY_EN}"
+- tapOn: "Başlangıç|Start"
+- inputText: ${START}
+- tapOn: "Bitiş|End"
+- inputText: ${END}
+- hideKeyboard
+- tapOn: "Kaydet|Save"
+- assertVisible: "${COURSE}"
+- back
+- back
+
+# Yeni oturum dersi kendiliğinden seçili açar
+- tapOn: "Not yaz|Write notes"
+- assertVisible:
+    text: "${COURSE}"
+    selected: true
+- tapOn: "Notların|Your notes"
+- inputText: Mol, madde miktarının birimidir.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kart ve özet çıkar|Make cards and summary"
+- tapOn: "Kart ve özet çıkar|Make cards and summary"
+- extendedWaitUntil:
+    visible: "Tanımlar|Definitions"
+    timeout: 300000
+- tapOn: "← .*"
+
+# Arşiv: arama ve ders filtresi
+- tapOn: "Ara|Search"
+- inputText: zzzz
+- assertVisible: "Bu aramaya uyan oturum yok.|No sessions match this search."
+- eraseText: 10
+- inputText: kimya
+- assertVisible: "${COURSE}"
+- eraseText: 10
+- hideKeyboard
+- tapOn:
+    text: "${COURSE}"
+    index: 0
+- assertVisible:
+    text: "${COURSE}"
+    selected: true

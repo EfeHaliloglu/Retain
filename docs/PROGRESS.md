@@ -41,6 +41,16 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - **Doğrulama:** jest 103/103, pytest 87, ruff temiz, expo-doctor 20/20. Emülatörde (Android 17)
   Maestro: `note-to-cards`, `board-to-cards` (3200 px fotoğraf sunucuya 2000×1250 ulaştı),
   `import-to-cards` geçti.
+- **Arşiv (5.12):** köşesiz katmanlar (kalınlık 56 dp + dakika başına 1 dp, en çok 200), sol kenarda
+  saat göğü; arama başlık, ders adı ve özette, kelime kelime ve Türkçe harf kurallarıyla (LIKE yerine
+  JS: SQLite'ın LIKE'ı İ/ı'yı bilmiyor); yatay ders filtresi (yalnızca oturumu olan dersler, Derssiz).
+- **Ders programı (5.13):** Ayarlar → Ders programı. Saat alanı `09:30`, `0930`, `9.30` kabul eder;
+  aynı günde çakışan ve ters saat reddedilir. Yeni oturum ekranları o saatin dersini (15 dk önceden;
+  süren ders başlayacak olana üstün) yoksa son kullanılan dersi seçili açar. Bildirim Faz 6'da.
+- **E2E:** `schedule-and-search` akışı (e2e.sh şu anı kapsayan saati ve günü verir). Tam koşuda
+  `note-to-cards` bir kez düştü: önceki akışın dersi "son kullanılan" olarak seçilmiş, sunucu aynı
+  dersteki kartın tekrarını atmıştı (doğru davranış); akış artık açıkça "Derssiz" seçiyor.
+  jest 111/111; dört akış geçiyor.
 
 ## Faz 4: Yürüyen iskelet (sürüyor)
 

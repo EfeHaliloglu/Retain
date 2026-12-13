@@ -327,8 +327,9 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 ### 5.C Modlar, düzen, program
 - [x] 5.11 **Toplantı modu:** `meeting.v1.md`; Özet sekmesinde Kararlar, Aksiyonlar (kim, ne, ne zaman), Açık sorular; kart ve test varsayılan olarak kapalı, ayardan açılır. **M**
   - Ayrı `meeting.v1.md` yerine `consolidate.v1.md`'nin mod kuralı kullanılıyor (`docs/PROGRESS.md`).
-- [ ] 5.12 Arşiv (README §8.9): oturum katmanları (kalınlık süreyle orantılı, saat göğü kenarı), ders filtresi, basit arama (`LIKE`). **M**
-- [ ] 5.13 **Ders programı (S10):** ders sayfasında haftalık saatler (`schedule_slots`); Kayıt ekranında o saatin dersi seçili gelir. Bildirim kısmı Faz 6'da. **M**
+- [x] 5.12 Arşiv (README §8.9): oturum katmanları (kalınlık süreyle orantılı, saat göğü kenarı), ders filtresi, basit arama (`LIKE`). **M**
+- [x] 5.13 **Ders programı (S10):** ders sayfasında haftalık saatler (`schedule_slots`); Kayıt ekranında o saatin dersi seçili gelir. Bildirim kısmı Faz 6'da. **M**
+  - Kayıt ekranı henüz yok; aynı seçim İçe aktar, Not yaz ve Tahtayı çek'te çalışıyor (yoksa son kullanılan ders).
 - [ ] 5.14 **Durdur ve sor:** `docs/DEVICE_TESTS.md` listesini kullanıcıyla birlikte koş (ekran kapalı 45 ve 90 dakika, uçak modu, uygulamayı zorla kapatma, telefon araması, pil tasarrufu, not yazarken rotasyon). Sonuçları dosyaya yaz. **M**
 
 **Kabul kriterleri**

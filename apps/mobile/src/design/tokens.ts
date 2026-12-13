@@ -64,8 +64,11 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 }
 /** README §7.5: levha 6, alt sayfa üst köşeleri 28, gökteki nesneler tam daire/hap. */
 export const radius = { slab: 6, sheet: 28, pill: 999 } as const;
 
-/** Kart levhasının üst kenarındaki saat göğü şeridi ve ışık çizgisi (gölge yerine). */
-export const slab = { skyStripe: 10, rimLight: 1, archiveMinHeight: 56 } as const;
+/**
+ * Kart levhasının üst kenarındaki saat göğü şeridi ve ışık çizgisi (gölge yerine). `layerGap`: üst
+ * üste duran arşiv katmanları arasındaki zemin çizgisi.
+ */
+export const slab = { skyStripe: 10, rimLight: 1, archiveMinHeight: 56, layerGap: 2 } as const;
 
 /** Klasik tip ölçeği (dp, README §7.4). Stiller `type.ts`'te. */
 export const fontSize = {

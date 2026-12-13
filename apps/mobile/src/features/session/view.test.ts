@@ -1,4 +1,13 @@
-import { archiveStatus, buildTimeline, readChapters, readMeeting, readSourced, sourceStartMs } from './view';
+import {
+  archiveStatus,
+  buildTimeline,
+  layerHeight,
+  matchesQuery,
+  readChapters,
+  readMeeting,
+  readSourced,
+  sourceStartMs,
+} from './view';
 
 test('arşiv durumu: yükleme önce gelir', () => {
   expect(archiveStatus('ready', { kind: 'done' })).toEqual({ kind: 'ready' });
@@ -74,4 +83,18 @@ describe('readMeeting', () => {
     expect(m?.actions).toEqual([{ task: 'Notları paylaş', owner: 'Ayşe', due: null }]);
     expect(m?.openQuestions).toEqual([]);
   });
+});
+
+test('katman kalınlığı süreyle orantılı ve sınırlı', () => {
+  expect(layerHeight(null)).toBe(56);
+  expect(layerHeight(45 * 60_000)).toBe(101);
+  expect(layerHeight(4 * 3600_000)).toBe(200);
+});
+
+test('arama Türkçe harfleri ve birden çok kelimeyi doğru eşler', () => {
+  const f = ['İSTATİSTİK ders 3', 'Fizik 1', 'Kütle ve ağırlık'];
+  expect(matchesQuery(f, 'istatistik')).toBe(true);
+  expect(matchesQuery(f, 'fizik kütle')).toBe(true);
+  expect(matchesQuery(f, 'kimya')).toBe(false);
+  expect(matchesQuery(f, '   ')).toBe(true);
 });
