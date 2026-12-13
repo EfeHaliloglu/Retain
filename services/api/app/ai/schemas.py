@@ -82,6 +82,14 @@ class CardsOutput(Strict):
     cards: list[CardOut]
 
 
+class RewriteOutput(Strict):
+    """Tek kartın yeniden yazımı (S3, `rewrite.v1`)."""
+
+    front: str
+    back: str
+    extra: str | None
+
+
 class QuizItemOut(Strict):
     type: Literal["mcq", "true_false", "cloze"]
     prompt: str

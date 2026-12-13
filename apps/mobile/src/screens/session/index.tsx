@@ -61,7 +61,10 @@ async function loadSession(id: string): Promise<Loaded> {
     .leftJoin(schema.courses, eq(schema.courses.id, schema.sessions.courseId))
     .where(eq(schema.sessions.id, id));
   const tasks = await db.select().from(schema.uploadTasks).where(eq(schema.uploadTasks.sessionId, id));
-  const [cardCount] = await db.select({ n: count() }).from(schema.cards).where(eq(schema.cards.sessionId, id));
+  const [cardCount] = await db
+    .select({ n: count() })
+    .from(schema.cards)
+    .where(and(eq(schema.cards.sessionId, id), ne(schema.cards.status, 'deleted')));
   const row: {
     session: typeof schema.sessions.$inferSelect;
     courseTitle: string | null;
@@ -259,7 +262,16 @@ async function loadContent(id: string) {
     .from(schema.concepts)
     .where(eq(schema.concepts.sessionId, id))
     .orderBy(desc(schema.concepts.importance), asc(schema.concepts.term));
-  const cards = await db.select().from(schema.cards).where(eq(schema.cards.sessionId, id));
+  const cards = await db
+    .select()
+    .from(schema.cards)
+    .where(and(eq(schema.cards.sessionId, id), ne(schema.cards.status, 'deleted')));
+  // Kart başına tek outbox satırı (`card:<id>`): bekleyen gönderim ya da kullanıcı seçimi bekleyen çakışma.
+  const edits = new Map<string, 'pending' | 'conflict'>();
+  for (const o of await db.select().from(schema.outbox)) {
+    if (o.kind !== 'card_edit' && o.kind !== 'card_delete') continue;
+    edits.set(o.id.replace(/^card:/, ''), (o.payload as { conflict?: unknown }).conflict ? 'conflict' : 'pending');
+  }
   const segs = await db
     .select()
     .from(schema.transcriptSegs)
@@ -271,7 +283,7 @@ async function loadContent(id: string) {
     .select({ n: count() })
     .from(schema.quizItems)
     .where(and(eq(schema.quizItems.sessionId, id), ne(schema.quizItems.status, 'deleted')));
-  const content: Content = { summary: summary ?? null, concepts, cards, segs, notes, boards, quiz: quiz?.n ?? 0 };
+  const content: Content = { summary: summary ?? null, concepts, cards, edits, segs, notes, boards, quiz: quiz?.n ?? 0 };
   return content;
 }
 
@@ -279,19 +291,29 @@ type Content = {
   summary: typeof schema.summaries.$inferSelect | null;
   concepts: (typeof schema.concepts.$inferSelect)[];
   cards: (typeof schema.cards.$inferSelect)[];
+  edits: Map<string, 'pending' | 'conflict'>;
   segs: (typeof schema.transcriptSegs.$inferSelect)[];
   notes: (typeof schema.notes.$inferSelect)[];
   boards: (typeof schema.boardNotes.$inferSelect)[];
   quiz: number;
 };
-const EMPTY: Content = { summary: null, concepts: [], cards: [], segs: [], notes: [], boards: [], quiz: 0 };
+const EMPTY: Content = {
+  summary: null,
+  concepts: [],
+  cards: [],
+  edits: new Map(),
+  segs: [],
+  notes: [],
+  boards: [],
+  quiz: 0,
+};
 type Item = { kind: 'text'; key: string; node: React.ReactNode } | TimelineEntry;
 
 function SessionContent({ id, header }: { id: string; header: Header }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('summary');
   const live = useLive(
-    ['summaries', 'concepts', 'cards', 'transcript_segs', 'notes', 'board_notes', 'quiz_items'],
+    ['summaries', 'concepts', 'cards', 'outbox', 'transcript_segs', 'notes', 'board_notes', 'quiz_items'],
     () => loadContent(id),
     [id],
     EMPTY,
@@ -474,13 +496,25 @@ function buildItems(tab: Tab, c: Content): Item[] {
       if (!c.cards.length) return [text('empty', <Body tone="muted">{t.noCards}</Body>)];
       return c.cards.map((k) => {
         const faces = cardFaces(k);
+        const edit = c.edits.get(k.id);
         return text(
           k.id,
-          <Slab>
-            <CardFront>{plain(faces.front)}</CardFront>
-            <Body tone="muted">{plain(faces.back)}</Body>
-            {k.status === 'needs_review' && <Caption tone="attention">{t.needsReview}</Caption>}
-          </Slab>,
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={strings.card.longPressHint}
+            accessibilityActions={[{ name: 'longpress', label: strings.card.title }]}
+            onAccessibilityAction={() => router.push({ pathname: '/card/[id]', params: { id: k.id } })}
+            onLongPress={() => router.push({ pathname: '/card/[id]', params: { id: k.id } })}
+            style={({ pressed }) => pressed && styles.pressedCard}
+          >
+            <Slab>
+              <CardFront>{plain(faces.front)}</CardFront>
+              <Body tone="muted">{plain(faces.back)}</Body>
+              {k.status === 'needs_review' && <Caption tone="attention">{t.needsReview}</Caption>}
+              {edit === 'conflict' && <Caption tone="attention">{strings.card.conflictNote}</Caption>}
+              {edit === 'pending' && <Caption tone="muted">{strings.card.pendingNote}</Caption>}
+            </Slab>
+          </Pressable>,
         );
       });
     case 'transcript': {
@@ -503,6 +537,7 @@ function NotFound() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.night.base },
+  pressedCard: { opacity: 0.8 },
   sky: {
     paddingHorizontal: space.lg,
     paddingBottom: space.lg,

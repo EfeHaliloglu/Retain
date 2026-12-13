@@ -4,12 +4,15 @@
  * Aynı anda tek senkron çalışır; çağrı sürerken gelen istek aynı sözü alır.
  *
  * Tetikleyiciler: uygulama ön plana gelince, işleme bitince ve arşivde aşağı çekip yenileyince.
+ * Çekmeden önce telefondaki kart düzenlemeleri (`outbox`) gönderilir; böylece dönen sayfalar
+ * düzenlenmiş kartı zaten sunucudaki son haliyle getirir.
  */
 import { and, inArray, isNull, ne, or } from 'drizzle-orm';
 
 import { unwrap, type Api } from '@/api/client';
 import { packageSchema, syncSchema, type SyncPage } from '@/api/schemas';
 import * as schema from '@/db/schema';
+import { pushOutbox } from '@/features/cards/edit';
 import { createLogger } from '@/lib/logger';
 
 import { applyPackage, applySync, getCursor, type AnyDb } from './apply';
@@ -70,7 +73,10 @@ let running: Promise<number> | null = null;
 
 /** Tek seferde bir senkron; sürerken çağrılırsa aynı sonucu bekler. */
 export function syncNow(api: Api, db: AnyDb): Promise<number> {
-  running ??= pullAll(api, db).finally(() => {
+  running ??= pushOutbox(api, db)
+    .catch((e: unknown) => log.warn('kart değişiklikleri gönderilemedi', e))
+    .then(() => pullAll(api, db))
+    .finally(() => {
     running = null;
   });
   return running;

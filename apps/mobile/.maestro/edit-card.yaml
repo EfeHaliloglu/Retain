@@ -1,0 +1,88 @@
+# Faz 7.2: kart düzenleme (S3). Nottan çıkan kartlardan biri "daha basit" önerisiyle yeniden
+# yazılır; biri uçak modunda düzenlenir ve bağlantı gelince sunucuya gider; biri silinir.
+# Çakışma (409) senaryosu jest'te (features/cards/edit.test.ts) ve pytest'te (test_cards.py).
+# Çalıştırma: apps/mobile/scripts/e2e.sh edit-card
+appId: com.retain.app
+env:
+  SERVER: http://10.0.2.2:8001
+  NOTE: Temel büyüklükler kütle, uzunluk ve zaman.
+---
+- runFlow: common/start-and-pair.yaml
+
+- tapOn: "Not yaz|Write notes"
+- tapOn: "Derssiz|No course"
+- tapOn: "Notların|Your notes"
+- inputText: ${NOTE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kart ve özet çıkar|Make cards and summary"
+- tapOn: "Kart ve özet çıkar|Make cards and summary"
+- extendedWaitUntil:
+    visible: "Kartları çalış|Study cards"
+    timeout: 300000
+- tapOn: "Kartlar|Cards"
+
+# --- Yeniden yaz: öneri gelir, kullanılır, kaydedilir
+- scrollUntilVisible:
+    element: "Fizikteki üç temel büyüklük nedir\\?"
+- longPressOn: "Fizikteki üç temel büyüklük nedir\\?"
+- assertVisible: "Kartı düzenle|Edit card"
+- scrollUntilVisible:
+    element: "Daha basit|Simpler"
+- tapOn: "Daha basit|Simpler"
+- extendedWaitUntil:
+    visible: "Öneri|Suggestion"
+    timeout: 20000
+- assertVisible: "Fizikte üç temel büyüklük hangileri\\?"
+- assertVisible: "Bunu kullan|Use this"
+- tapOn: "Bunu kullan|Use this"
+- scrollUntilVisible:
+    element: "Kaydet|Save"
+    direction: UP
+- tapOn: "Kaydet|Save"
+- extendedWaitUntil:
+    visible: "Fizikte üç temel büyüklük hangileri\\?"
+    timeout: 10000
+- assertNotVisible: "Fizikteki üç temel büyüklük nedir\\?"
+- extendedWaitUntil:
+    notVisible: "Gönderilmeyi bekliyor|Waiting to be sent"
+    timeout: 20000
+
+# --- Çevrimdışı düzenleme: bekler, bağlantı gelince gider
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element: "Hız neden temel büyüklük sayılmaz\\?"
+- longPressOn: "Hız neden temel büyüklük sayılmaz\\?"
+- tapOn: "Arka yüz|Back of card"
+- eraseText: 80
+- inputText: "Türetilmiş bir büyüklüktür."
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kaydet|Save"
+    direction: UP
+- tapOn: "Kaydet|Save"
+- assertVisible: "Türetilmiş bir büyüklüktür\\..*"
+- assertVisible: "Gönderilmeyi bekliyor|Waiting to be sent"
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "Gönderilmeyi bekliyor|Waiting to be sent"
+    timeout: 60000
+
+# --- Silme
+- scrollUntilVisible:
+    element: ".*kütlenin birimi kilogramdır\\."
+- longPressOn: ".*kütlenin birimi kilogramdır\\."
+- scrollUntilVisible:
+    element: "Kartı sil|Delete card"
+- tapOn: "Kartı sil|Delete card"
+- tapOn: "SİL|Sil|DELETE|Delete"
+- extendedWaitUntil:
+    notVisible: ".*kütlenin birimi.*"
+    timeout: 10000
+
+# Çalışma kuyruğunda iki kart kalır; düzenlenen yüzler görünür
+- scrollUntilVisible:
+    element: "Kartları çalış|Study cards"
+    direction: UP
+- tapOn: "Kartları çalış|Study cards"
+- assertVisible: "0 / 2"

@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/v1/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_v1_cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Card */
+        patch: operations["patch_card_v1_cards__card_id__patch"];
+        trace?: never;
+    };
+    "/v1/cards/{card_id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rewrite Card */
+        post: operations["rewrite_card_v1_cards__card_id__rewrite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses": {
         parameters: {
             query?: never;
@@ -426,6 +461,19 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CardPatchIn */
+        CardPatchIn: {
+            /** Back */
+            back?: string | null;
+            /** Base Version */
+            base_version: number;
+            /** Extra */
+            extra?: string | null;
+            /** Front */
+            front?: string | null;
+            /** Status */
+            status?: ("active" | "needs_review") | null;
+        };
         /** ConceptOut */
         ConceptOut: {
             /** Change Seq */
@@ -660,6 +708,23 @@ export interface components {
              * @enum {string}
              */
             target: "summary" | "cards" | "quiz";
+        };
+        /** RewriteIn */
+        RewriteIn: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "simpler" | "harder";
+        };
+        /** RewriteProposal */
+        RewriteProposal: {
+            /** Back */
+            back: string;
+            /** Extra */
+            extra: string | null;
+            /** Front */
+            front: string;
         };
         /** SegmentOut */
         SegmentOut: {
@@ -963,6 +1028,111 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    delete_card_v1_cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_card_v1_cards__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rewrite_card_v1_cards__card_id__rewrite_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteProposal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_courses_v1_courses_get: {
         parameters: {
             query?: never;

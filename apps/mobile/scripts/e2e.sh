@@ -45,6 +45,8 @@ for _ in $(seq 1 60); do
 done
 
 echo "2/3 Örnek ses ve tahta fotoğrafı emülatöre"
+# Geliştirme derlemesi JS'i Metro'dan (localhost:8081) alır; emülatör yeniden açılınca yönlendirme kaybolur.
+"$ADB" -s "$DEVICE" reverse tcp:8081 tcp:8081 >/dev/null
 MSYS_NO_PATHCONV=1 "$ADB" -s "$DEVICE" push "$SAMPLE" /sdcard/Download/ >/dev/null
 MSYS_NO_PATHCONV=1 "$ADB" -s "$DEVICE" push "$BOARD" /sdcard/Pictures/retain-e2e-board.jpg >/dev/null
 # Fotoğraf seçicisi yalnızca medya veritabanındaki dosyaları gösterir.

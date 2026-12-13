@@ -13,6 +13,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly detail?: string,
+    /** Problem gövdesinin tamamı (ör. `409`'da sunucudaki kart: `current`). */
+    readonly body?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -38,7 +40,7 @@ export function fromProblem(status: number, body: unknown): ApiError {
   const code = type.split('/').pop() || `http_${status}`;
   const title = typeof p.title === 'string' ? p.title : `HTTP ${status}`;
   const detail = typeof p.detail === 'string' ? p.detail : undefined;
-  return new ApiError('http', status, code, title, detail);
+  return new ApiError('http', status, code, title, detail, body);
 }
 
 export function isApiError(e: unknown): e is ApiError {

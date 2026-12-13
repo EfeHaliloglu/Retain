@@ -4,7 +4,7 @@
  * göğü. Sağda durum metni ("Yükleme bekliyor", "Tekrar dene"). Veri telefondan okunur; aşağı
  * çekince senkron çalışır, internet yoksa liste yine görünür.
  */
-import { count, desc, eq, sql } from 'drizzle-orm';
+import { count, desc, eq, ne, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -74,6 +74,7 @@ async function loadRows() {
   const counts = await db
     .select({ sessionId: schema.cards.sessionId, n: count() })
     .from(schema.cards)
+    .where(ne(schema.cards.status, 'deleted'))
     .groupBy(schema.cards.sessionId);
   const tasks = await db.select().from(schema.uploadTasks);
   return {
