@@ -2,6 +2,37 @@
 
 En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık kalanlar.
 
+## Faz 3: Tasarım sistemi ve mobil temel (sürüyor)
+
+### 2026-12-13
+
+Faz 2 açıkken başlandı (kullanıcı kararı; Faz 3, Faz 2'ye bağlı değil).
+
+**Yapıldı (3.1–3.15)**
+- `src/design/tokens.ts`: README §7.3 renkleri, saat gökleri (`skyForHour`), boşluk, köşe, tip ölçeği, ufuk durakları; `night.glow` (levha üst ışığı ve ufuk çizgisi; üstünde metin durmaz).
+- Kontrast (`contrast.ts`, `npm run check:contrast`, Jest): bütün metin/zemin çiftleri AA. **Akşam ufku `#C98B7A` → `#9F5541`** (chalk 2,39 → 4,62:1). Ana ekran göğü paletler arasında 45 dk'da yumuşar; ikindi→akşam ve akşam→şafak geçişinin ortasında hiçbir metin rengi 4,5'e ulaşmıyor (en iyisi 4,27). Karar: gök metni iki uca göre `ink`/`chalk` seçilir, geçişte en az 3:1; gökte doğrudan yalnızca büyük metin, küçük metin hap dolgu üstünde. README §7.3 güncellendi.
+- Fontlar: `scripts/make-fonts.py` (Google Fonts reposundan OFL kaynak, `fonttools` instancer). Anybody 75/100/130 × 400/600/800, Literata 400/600/400 italik (optik boyut 14). **Türkçe glifler bütün kesitlerde tam**; Bricolage Grotesque'e gerek yok. `tnum` iki ailede de var ama rakamlar varsayılan orantılı: sayaç `fontVariant: ['tabular-nums']` ile; Android'de çalıştığı vitrinde görülecek. Yükleme `useFonts`, her kesit ayrı aile (Android'de özel fontla `fontWeight` güvenilmez).
+- `type.ts` ve metin bileşenleri (`Display`, `Timer`, `Title`, `UI`, `CardFront`, `Body`, `BodyStrong`, `Caption`; `tone` ile yüzey rengi).
+- Bileşenler: `Sky` (Skia gradyanı ufka kadar uzar, 4 bulut ovali, yalnızca `drift` iken akar), `Horizon` (ilerleme ve bekleme ışığı), `Sun` (hale ses seviyesini 100 ms yumuşatmayla izler), `Slab` (saat göğü şeridi `expo-linear-gradient` ile), `HorizonNavigator` (yay `damping 18, stiffness 140`; sekmede dar/geniş kesit 180 ms çapraz geçiş; azaltılmış harekette 150 ms belirme).
+- `motion.ts` (uygulama içi azaltılmış hareket ayarı sistem ayarına ek), `haptics.ts` (§7.7 tablosu, kapatılabilir), SVG ikon seti (1,75 dp).
+- Vitrin `dev/showroom` ve `dev/horizon`; Faz 0 kayıt testi `dev/recording-spike`. Geliştirici ekranları `__DEV__` dışında açılmaz.
+- ESLint: `src/design` dışında hex renk, `fontFamily`, `fontSize`, sayısal boşluk ve `@/i18n/tr` doğrudan içe aktarma yasak. Faz 0 ekranı tip stillerine geçirildi.
+- i18n: `tr.ts`, `en.ts` (aynı anahtarlar derleyiciyle zorunlu), cihaz dili Türkçe değilse İngilizce (`expo-localization`). `src/lib/case.ts`: `i/İ`, `ı/I` elle eşlenir (Hermes'in `toLocaleUpperCase('tr-TR')` desteğine güvenilmedi).
+- Drizzle şeması (README §6.2, 18 tablo) ve `drizzle/0000_init.sql`; açılışta `useMigrations`, hata olursa açıklayıcı ekran. **ts-fsrs 6'da `Card.elapsed_days` yok**; `card_state` ve `review_logs` kurulu sürümün alanlarıyla. `card_state` 30 gün çöp kutusu için `deleted_at` taşır.
+- API istemcisi: `openapi-fetch` + üretilmiş tipler (sunucudan yeniden üretildi), 20 s zaman aşımı, RFC 9457 → `ApiError`, kalıcı yazılan yanıtlar `zod` ile (şemalar `satisfies z.ZodType<üretilmiş tip>`), React Query (geçici hatada GET iki kez tekrar), `zustand`; `uuid7.ts` (sunucuyla aynı sayaç yöntemi, `expo-crypto`), `logger.ts` (token ve anahtarları maskeler).
+- Eşleştirme (§8.1): QR (`expo-camera`) ve elle adres; `GET /v1/me` ile doğrulama; token `expo-secure-store`'da. Şifresiz HTTP yalnızca `development` profilinde (`usesCleartextTraffic` ve uygulama içi denetim aynı bayraktan; `EAS_BUILD_PROFILE=preview` ile `false` olduğu görüldü).
+- Ayarlar iskeleti: sunucu adresi ve durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket (`expo-sqlite/kv-store` ile kalıcı).
+- Cihaz sınıfı: RAM < 3,5 GB ya da PixelRatio ≥ 3,5 ve RAM < 6 GB → düşük; düşük sınıfta gök statik.
+
+**Test edildi**
+- `tsc`, `expo lint`, `jest` 60/60, `expo-doctor` 20/20, `check:contrast`.
+- Migration Node'un `node:sqlite`'ında gerçek SQLite'ta uygulanıyor (tablolar şemayla aynı, yabancı anahtar ve tekillik çalışıyor).
+
+**Açık (kabul kriterleri)**
+- Telefonda doğrulama yapılmadı: Skia, SVG, kamera, güvenli depo, SQLite, yerelleştirme, titreşim ve doğrusal gradyan yerel modül; mevcut geliştirme derlemesinde yoklar. Yeni `development` derlemesi gerekiyor (EAS).
+- Sonra: vitrinde Türkçe glif satırı ve sayaç rakamları, ufuk geçişi 60 fps (Perf Monitor), gerçek sunucuyla QR eşleştirmesi, küçük ekran / tablet / en düşük API emülatörü.
+- Yoğuşma animasyonu vitrinde henüz yok (README §8.11 sayıyor; Milestones 3.8 saymıyor). Yoğuşma yazılınca vitrine eklenecek.
+
 ## Faz 2: AI hattı (sürüyor)
 
 ### 2026-12-13
