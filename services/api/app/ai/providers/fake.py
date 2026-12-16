@@ -68,6 +68,8 @@ class FakeLLM:
         # Testler belirli bir şema için farklı yanıt verdirmek isterse buraya koyar.
         self.overrides = overrides or {}
         self.calls: list[tuple[str, str]] = []
+        # (şema, system, bloklar): testler prompt'a giden bağlamı (dil ayarı, ders sözlüğü) denetler.
+        self.prompts: list[tuple[str, str, list[str]]] = []
 
     def _load(self, schema: type[BaseModel]) -> Any:
         if schema.__name__ in self.overrides:
@@ -76,6 +78,7 @@ class FakeLLM:
 
     def generate(self, *, system: str, blocks: list[str], schema: type[M], model: str) -> LlmResult[M]:
         self.calls.append((schema.__name__, model))
+        self.prompts.append((schema.__name__, system, list(blocks)))
         text = "\n".join(blocks)
         if schema is AskOutput and schema.__name__ not in self.overrides:
             data: Any = fake_ask(text)

@@ -56,6 +56,15 @@ export function titleFromFile(name: string): string {
   return base.slice(0, 200) || 'İçe aktarılan kayıt';
 }
 
+/** Kart dili (README §5.10, S8): kaynak dil, hep Türkçe ya da terim kaynak dilde + açıklama Türkçe. */
+export const CARD_LANG_MODES = ['same', 'tr', 'bilingual'] as const;
+export type CardLangMode = (typeof CARD_LANG_MODES)[number];
+
+/** Yerel satırdaki serbest metni sunucunun kabul ettiği değere indirger (bilinmeyen → `same`). */
+export function toCardLangMode(v: string | null | undefined): CardLangMode {
+  return (CARD_LANG_MODES as readonly string[]).includes(v ?? '') ? (v as CardLangMode) : 'same';
+}
+
 export type ImportInput = {
   sessionId?: string;
   courseId: string | null;
@@ -63,6 +72,8 @@ export type ImportInput = {
   mode?: SessionMode;
   /** Kart ve test; verilmezse derste açık, toplantıda kapalı. */
   studyOutputs?: boolean;
+  /** Ayarlardaki kart dili; verilmezse `same`. */
+  cardLangMode?: CardLangMode;
   title: string;
   sourceLang: string;
   uri: string;
@@ -87,7 +98,7 @@ export async function enqueueImport(db: AnyDb, input: ImportInput): Promise<stri
       mode: input.mode ?? 'lecture',
       studyOutputs: input.studyOutputs ?? input.mode !== 'meeting',
       sourceLang: input.sourceLang,
-      cardLangMode: 'same',
+      cardLangMode: input.cardLangMode ?? 'same',
       status: 'uploading',
       live: false,
       recordedAt: input.recordedAt ?? at,
@@ -212,6 +223,7 @@ export async function createQuietSession(
     title: string | null;
     mode: SessionMode;
     studyOutputs?: boolean;
+    cardLangMode?: CardLangMode;
     sourceLang: string;
     note: string | null;
     photoUris: string[];
@@ -229,7 +241,7 @@ export async function createQuietSession(
       mode: input.mode,
       studyOutputs: input.studyOutputs ?? input.mode !== 'meeting',
       sourceLang: input.sourceLang,
-      cardLangMode: 'same',
+      cardLangMode: input.cardLangMode ?? 'same',
       status: 'uploading',
       live: false,
       recordedAt: at,

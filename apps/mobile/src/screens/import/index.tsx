@@ -36,6 +36,7 @@ export function ImportScreen() {
         courseId: setup.courseId,
         mode: setup.mode,
         studyOutputs: setup.studyOutputs,
+        cardLangMode: setup.cardLangMode,
         sourceLang: setup.course?.defaultLang ?? 'auto',
         onHashProgress: setHashing,
       });

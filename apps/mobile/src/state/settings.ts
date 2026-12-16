@@ -9,6 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { setHapticsEnabled } from '@/design/haptics';
 import { setForceReducedMotion } from '@/design/motion';
+import type { CardLangMode } from '@/features/upload/enqueue';
 
 type Settings = {
   haptics: boolean;
@@ -16,6 +17,9 @@ type Settings = {
   /** Toplantı oturumlarında kart ve test üretilsin mi (README §5.8; varsayılan kapalı). */
   meetingStudy: boolean;
   setMeetingStudy: (v: boolean) => void;
+  /** Yeni oturumların kart ve test dili (README §5.10, S8); oturumla sunucuya gider. */
+  cardLangMode: CardLangMode;
+  setCardLangMode: (v: CardLangMode) => void;
   /** FSRS hedef hatırlama oranı (README §6.6; 0,85–0,95). */
   retention: number;
   setRetention: (v: number) => void;
@@ -45,6 +49,8 @@ export const useSettings = create<Settings>()(
       reduceMotion: false,
       meetingStudy: false,
       setMeetingStudy: (meetingStudy) => set({ meetingStudy }),
+      cardLangMode: 'same',
+      setCardLangMode: (cardLangMode) => set({ cardLangMode }),
       retention: 0.9,
       setRetention: (retention) => set({ retention }),
       newPerDay: 20,
@@ -72,12 +78,23 @@ export const useSettings = create<Settings>()(
         haptics,
         reduceMotion,
         meetingStudy,
+        cardLangMode,
         retention,
         newPerDay,
         reviewReminder,
         reminderMin,
         classReminder,
-      }) => ({ haptics, reduceMotion, meetingStudy, retention, newPerDay, reviewReminder, reminderMin, classReminder }),
+      }) => ({
+        haptics,
+        reduceMotion,
+        meetingStudy,
+        cardLangMode,
+        retention,
+        newPerDay,
+        reviewReminder,
+        reminderMin,
+        classReminder,
+      }),
       onRehydrateStorage: () => (state) => state && apply(state),
     },
   ),

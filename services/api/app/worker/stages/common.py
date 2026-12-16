@@ -17,6 +17,7 @@ from app.models import (
     BoardImage,
     BoardNote,
     Bookmark,
+    Concept,
     Course,
     Job,
     Note,
@@ -71,6 +72,47 @@ def load_block(db: Session, s: StudySession) -> TranscriptBlock:
         notes=[NoteIn(n.text, n.at_ms, str(n.id)) for n in notes],
         bookmarks_ms=list(marks),
     )
+
+
+GLOSSARY_MAX = 1000  # Gemini Transcribe `custom_vocabulary` sınırı (README §5.1)
+
+
+def course_glossary(db: Session, s: StudySession) -> list[str]:
+    """Ders sözlüğü (S9): önce kullanıcının derse yazdığı terimler, sonra dersin diğer oturumlarında
+    çıkarılan kavramlar (önce önemli, sonra yeni olan). Büyük/küçük harf duyarsız tekil, en çok
+    `GLOSSARY_MAX` terim. Derssiz oturumda boş.
+
+    Özet/kart/test prompt'larına bağlam, Gemini Transcribe'a `custom_vocabulary` olarak gider;
+    Whisper'ın `prompt` parametresine **verilmez** (ADR-002, `stt_groq.py`).
+    """
+    if s.course_id is None:
+        return []
+    course = db.get(Course, s.course_id)
+    own = list(course.glossary or []) if course else []
+    learned = db.scalars(
+        select(Concept.term)
+        .join(StudySession, StudySession.id == Concept.session_id)
+        .where(StudySession.course_id == s.course_id, StudySession.id != s.id)
+        .order_by(Concept.importance.desc(), Concept.created_at.desc())
+    ).all()
+    seen: set[str] = set()
+    terms: list[str] = []
+    for raw in [*own, *learned]:
+        term = " ".join(str(raw).split())
+        key = term.casefold()
+        if term and key not in seen:
+            seen.add(key)
+            terms.append(term)
+            if len(terms) >= GLOSSARY_MAX:
+                break
+    return terms
+
+
+def glossary_line(terms: list[str]) -> str:
+    """Görev bloğuna eklenen sözlük satırı (prompt kuralı: yazım ve bağlam için, kaynak değil)."""
+    if not terms:
+        return ""
+    return "Ders sözlüğü (bu dersin önceki kayıtlarından; kaynak değildir): " + "; ".join(terms)
 
 
 def record_usage(db: Session, session_id: uuid.UUID | None, job: Job, usage: Usage) -> None:

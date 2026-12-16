@@ -17,6 +17,7 @@ import { Slab } from '@/design/components';
 import { Body, Caption, Display, Title, UI } from '@/design/text';
 import { color, space, touch } from '@/design/tokens';
 import { formatHm } from '@/features/schedule/slots';
+import { CARD_LANG_MODES } from '@/features/upload/enqueue';
 import { ensurePermission } from '@/features/notify';
 import { fill, formatPercent, strings } from '@/i18n';
 import { ExportActions } from '@/screens/shared/export-actions';
@@ -28,6 +29,7 @@ const t = strings.settings;
 const RETENTIONS = [0.85, 0.9, 0.95] as const;
 const NEW_PER_DAY = [10, 20, 30, 50] as const;
 const REMINDER_TIMES = [8 * 60, 12 * 60, 18 * 60, 20 * 60, 22 * 60] as const;
+const CARD_LANG_LABEL = { same: t.cardLangSame, tr: t.cardLangTr, bilingual: t.cardLangBilingual } as const;
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -104,6 +106,22 @@ export function SettingsScreen() {
         >
           <UI tone="error">{t.unpair}</UI>
         </Pressable>
+      </Section>
+
+      <Section title={t.languages}>
+        <Row label={t.cardLang}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t.cardLang}>
+            {CARD_LANG_MODES.map((m) => (
+              <Chip
+                key={m}
+                label={CARD_LANG_LABEL[m]}
+                selected={settings.cardLangMode === m}
+                onPress={() => settings.setCardLangMode(m)}
+              />
+            ))}
+          </View>
+          <Caption tone="muted">{t.cardLangNote}</Caption>
+        </Row>
       </Section>
 
       <Section title={t.feel}>

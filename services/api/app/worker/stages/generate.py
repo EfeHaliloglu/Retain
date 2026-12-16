@@ -24,8 +24,10 @@ from app.worker.stages.common import (
     StageContext,
     StageError,
     card_target,
+    course_glossary,
     delete_synced,
     get_session,
+    glossary_line,
     load_block,
     record_usage,
     user_instruction,
@@ -57,11 +59,19 @@ def chapter_scopes(db: Session, s: StudySession) -> list[tuple[str, float]]:
     return scopes
 
 
+# README §5.10 `card_lang_mode` (S8). Oturumda saklanır, kart ve test görev bloklarına girer.
 LANG_RULE = {
-    "same": "Kartları kaynağın dilinde yaz.",
-    "tr": "Kartları Türkçe yaz.",
-    "bilingual": "Terimi kaynak dilde bırak, soru ve açıklamayı Türkçe yaz.",
+    "same": "Dil ayarı: kaynağın dilinde yaz.",
+    "tr": "Dil ayarı: Türkçe. Kaynak başka dildeyse de her şeyi Türkçe yaz.",
+    "bilingual": (
+        "Dil ayarı: çift dilli. Terim kaynaktaki dilde ve yazımıyla kalır; soru, cevap ve açıklama "
+        'Türkçe (ör. ön yüz "Amortized analysis nedir?", arka yüz Türkçe).'
+    ),
 }
+
+
+def lang_rule(mode: str) -> str:
+    return LANG_RULE.get(mode, LANG_RULE["same"])
 
 
 def board(db: Session, job: Job, ctx: StageContext) -> None:
@@ -96,7 +106,8 @@ def board(db: Session, job: Job, ctx: StageContext) -> None:
 def consolidate(db: Session, job: Job, ctx: StageContext) -> None:
     s = get_session(db, job)
     block = load_block(db, s)
-    version = "consolidate.v1"
+    version = "consolidate.v2"
+    glossary = glossary_line(course_glossary(db, s))
     res = ctx.llm.generate(
         system=load_prompt(version),
         blocks=[
@@ -106,6 +117,7 @@ def consolidate(db: Session, job: Job, ctx: StageContext) -> None:
                     None,
                     [
                         "Bu kaynaktan özeti, bölümleri, ana noktaları, kavramları ve formülleri çıkar.",
+                        glossary,
                         user_instruction(job),
                     ],
                 )
@@ -168,15 +180,20 @@ def cards(db: Session, job: Job, ctx: StageContext) -> None:
     has_transcript = any(k.startswith("s") for k in block.sources)
     target = card_target(s.duration_ms, _note_words(db, s.id), has_transcript)
     concept_text, concept_ids = _concept_lines(db, s.id)
-    version = "cards.v1"
+    glossary = glossary_line(course_glossary(db, s))
+    version = "cards.v2"
     results = []
     for scope, share in chapter_scopes(db, s):
         n = target if share == 1.0 else max(3, round(target * share))
-        task = (
-            f"<gorev>\nHedef kart sayısı: {n}.\n{scope + chr(10) if scope else ''}"
-            f"{LANG_RULE.get(s.card_lang_mode, LANG_RULE['same'])}\nKavramlar:\n{concept_text}\n"
-            f"{user_instruction(job) + chr(10) if user_instruction(job) else ''}</gorev>"
-        )
+        lines = [
+            f"Hedef kart sayısı: {n}.",
+            scope,
+            lang_rule(s.card_lang_mode),
+            f"Kavramlar:\n{concept_text}",
+            glossary,
+            user_instruction(job),
+        ]
+        task = "<gorev>\n" + "\n".join(filter(None, lines)) + "\n</gorev>"
         results.append(
             ctx.llm.generate(
                 system=load_prompt(version),
@@ -223,7 +240,8 @@ def quiz(db: Session, job: Job, ctx: StageContext) -> None:
     s = get_session(db, job)
     block = load_block(db, s)
     count = 8 if (s.duration_ms or 0) < 30 * 60_000 else 12
-    version = "quiz.v1"
+    glossary = glossary_line(course_glossary(db, s))
+    version = "quiz.v2"
     results = []
     for scope, share in chapter_scopes(db, s):
         n = count if share == 1.0 else max(2, round(count * share))
@@ -233,7 +251,18 @@ def quiz(db: Session, job: Job, ctx: StageContext) -> None:
                 blocks=[
                     block.text,
                     "<gorev>\n"
-                    + "\n".join(filter(None, [f"Soru sayısı: {n}.", scope, user_instruction(job)]))
+                    + "\n".join(
+                        filter(
+                            None,
+                            [
+                                f"Soru sayısı: {n}.",
+                                scope,
+                                lang_rule(s.card_lang_mode),
+                                glossary,
+                                user_instruction(job),
+                            ],
+                        )
+                    )
                     + "\n</gorev>",
                 ],
                 schema=QuizOutput,
