@@ -30,7 +30,10 @@ test('migration şemadaki bütün tabloları kuruyor', () => {
   const db = migrated();
   const inDb = (db.prepare("select name from sqlite_master where type='table' and name not like 'sqlite_%'").all() as {
     name: string;
-  }[]).map((r) => r.name);
+  }[])
+    .map((r) => r.name)
+    // Arama dizini (migration 0005, ADR-004) Drizzle şemasında değil: FTS5 tablosu ve yardımcıları.
+    .filter((n) => !n.startsWith('search_'));
   const inSchema = Object.values(schema as Record<string, unknown>)
     .filter((v): v is Table => is(v, Table))
     .map((t) => getTableName(t));

@@ -2,11 +2,12 @@
  * Arşiv (README §8.9, Faz 4.7 + 5.12): üstte arama ve yatay ders filtresi; oturumlar köşesiz
  * katmanlar halinde, en yeni üstte. Katmanın kalınlığı süreyle orantılı, sol kenarı oturumun saat
  * göğü. Sağda durum metni ("Yükleme bekliyor", "Tekrar dene"). Veri telefondan okunur; aşağı
- * çekince senkron çalışır, internet yoksa liste yine görünür.
+ * çekince senkron çalışır, internet yoksa liste yine görünür. Arama (Faz 7.8) başlık, ders adı ve
+ * özetin yanında kartlar, tanımlar ve dökümde tam metin (FTS5); eşleşmeler aramanın altında.
  */
 import { count, desc, eq, ne, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -23,14 +24,15 @@ import { db } from '@/db/client';
 import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
 import { Button, Slab } from '@/design/components';
-import { Caption, Display, Title, UI } from '@/design/text';
+import { Body, Caption, Display, Title, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, measure, radius, skyForDate, slab, space, touch } from '@/design/tokens';
 import { localDb, useUploads, syncInBackground } from '@/features/background';
+import { refreshIndex, search, type Hit } from '@/features/search';
 import { archiveStatus, layerHeight, matchesQuery, type ArchiveStatus } from '@/features/session/view';
 import { studyCounts } from '@/features/study/store';
 import { sessionUpload, type UploadTask } from '@/features/upload/queue';
-import { fill, formatDay, formatPercent, lang, strings } from '@/i18n';
+import { fill, formatClock, formatDay, formatPercent, lang, strings } from '@/i18n';
 import { Chip } from '@/screens/shared/session-setup';
 import { useSettings } from '@/state/settings';
 
@@ -117,6 +119,7 @@ export function ArchiveScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
+  const hits = useHits(query, filter);
 
   async function refresh() {
     setRefreshing(true);
@@ -129,8 +132,9 @@ export function ArchiveScreen() {
   const shown = sessions.filter(
     (r) =>
       (filter.kind === 'all' || (filter.kind === 'none' ? r.courseId === null : r.courseId === filter.id)) &&
-      matchesQuery([r.title, r.courseTitle, r.tldr], query, lang),
+      (matchesQuery([r.title, r.courseTitle, r.tldr], query, lang) || hits.sessions.has(r.id)),
   );
+  const titles = new Map(sessions.map((r) => [r.id, r.title ?? t.untitled]));
   const filtering = filter.kind !== 'all' || query.trim().length > 0;
 
   function statusOf(id: string, status: schema.SessionStatus): ArchiveStatus {
@@ -215,6 +219,14 @@ export function ArchiveScreen() {
                   <UI tone="accent">{strings.course.open}</UI>
                 </Pressable>
               )}
+              {hits.list.length > 0 && (
+                <View style={styles.hits}>
+                  <Title accessibilityRole="header">{t.hits}</Title>
+                  {hits.list.map((h) => (
+                    <HitRow key={`${h.kind}:${h.sessionId}:${h.ref}`} hit={h} session={titles.get(h.sessionId) ?? t.untitled} />
+                  ))}
+                </View>
+              )}
             </>
           )}
         </View>
@@ -229,6 +241,67 @@ export function ArchiveScreen() {
         />
       )}
     />
+  );
+}
+
+const SEARCH_DEBOUNCE_MS = 200;
+const SEARCH_TABLES = ['sessions', 'summaries', 'cards', 'concepts', 'transcript_segs'];
+
+/** Tam metin eşleşmeleri (en az iki harf). Dizin her aramadan önce tazelenir. */
+function useHits(query: string, filter: Filter) {
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setQ(query.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [query]);
+  const courseId = filter.kind === 'all' ? undefined : filter.kind === 'none' ? null : filter.id;
+  const live = useLive(
+    SEARCH_TABLES,
+    async () => {
+      if (q.length < 2) return [] as Hit[];
+      await refreshIndex(localDb);
+      return search(localDb, q, { courseId, limit: 20 });
+    },
+    [q, courseId],
+    [] as Hit[],
+  );
+  // Sorgu temizlenince eski eşleşmeler gösterilmez.
+  const list = query.trim().length < 2 ? [] : live.data;
+  return { list, sessions: new Set(list.map((h) => h.sessionId)) };
+}
+
+function hitKind(h: Hit): string {
+  switch (h.kind) {
+    case 'card':
+      return t.hitCard;
+    case 'concept':
+      return t.hitConcept;
+    case 'seg':
+      return fill(t.hitSeg, { at: formatClock(h.atMs ?? 0) });
+    case 'session':
+      return t.hitSession;
+  }
+}
+
+function openHit(h: Hit) {
+  if (h.kind === 'card') router.push({ pathname: '/card/[id]', params: { id: h.ref } });
+  else if (h.kind === 'seg' && h.atMs !== null)
+    router.push({ pathname: '/session/[id]', params: { id: h.sessionId, at: String(h.atMs) } });
+  else router.push({ pathname: '/session/[id]', params: { id: h.sessionId } });
+}
+
+function HitRow({ hit, session }: { hit: Hit; session: string }) {
+  const kind = hitKind(hit);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={fill(t.hitLabel, { kind, session, text: hit.snippet })}
+      onPress={() => openHit(hit)}
+      style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
+    >
+      <Caption tone="muted" numberOfLines={1}>{`${kind} · ${session}`}</Caption>
+      <Body numberOfLines={3}>{hit.snippet}</Body>
+    </Pressable>
   );
 }
 
@@ -324,5 +397,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowText: { flex: 1, gap: space.xs },
   retry: { minHeight: touch.min, justifyContent: 'center' },
+  hits: { gap: space.sm },
+  hit: { minHeight: touch.min, gap: space.xs, paddingVertical: space.xs },
   pressed: { opacity: 0.7 },
 });
