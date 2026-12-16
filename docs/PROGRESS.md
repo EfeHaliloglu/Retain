@@ -35,10 +35,18 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - **9.4 Sunucu yedeği ve temizlik:** `python -m app.cli backup` (`pg_dump` + `storage.tar.gz`) ve
   `python -m app.cli cleanup` (`AUDIO_RETENTION_DAYS`, `--dry-run`, yalnızca eski ses dosyalarını
   siler, tahta fotoğrafları ve yedekler kalır).
+- **9.5 Kalıcı sunucu yapılandırması (ADR-005):** Ücretsiz uzak VPS (**Oracle Cloud Always Free
+  Ampere A1** + DuckDNS + Docker Compose + Caddy otomatik HTTPS) seçildi. `docs/adr/005-kalici-sunucu.md`,
+  `infra/docker-compose.prod.yml` (8000 portunu dışarıya kapatır, 80/443 Caddy üzerinden açar),
+  `infra/Caddyfile` (512 MB yükleme sınırı) ve `infra/cron.example` eklendi.
+- **9.6 Kullanım kılavuzu:** `docs/USER_GUIDE.md` baştan sona Türkçe tamamlandı (ücretsiz VPS,
+  DuckDNS, API anahtarları, eşleştirme, EAS/yerel imzalama + keystore yedeği, S24 kurulum & pil
+  ayarı, güncelleme, günlük yedek ve geri yükleme).
 - **Doğrulama:** backend pytest 115/115 + ruff temiz; mobil jest 43/43 suite (204/204 test),
   `tsc --noEmit` ve `expo lint` 0 hata / 0 uyarı.
-- **Açık (kullanıcı kararı / kurulum):** sunucunun kalıcı yeri (9.5: ev bilgisayarı + Tailscale /
-  VPS + Caddy), `docs/USER_GUIDE.md` son hâli (9.6) ve kullanıcıyla baştan kurulum denemesi (9.7).
+- **Açık (canlı kurulum & cihaz testleri):** kullanıcının `USER_GUIDE.md` ile VPS + APK kurulumunu
+  denemesi (9.7) ve fiziksel S24 cihaz testleri (Faz 0.10 / ADR-001 → 5.1 kayıt motoru + 7.3 Canlı
+  mod, Faz 8 cihaz ölçümleri).
 
 ## Faz 8: Cila, erişilebilirlik, performans (sürüyor)
 

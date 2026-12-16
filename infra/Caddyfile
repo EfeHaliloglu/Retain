@@ -1,0 +1,13 @@
+# Retain otomatik HTTPS ters vekili (Faz 9.5, ADR-005).
+# `RETAIN_DOMAIN` ortam değişkeni infra/.env içinden gelir (ör. retain-efe.duckdns.org).
+
+{$RETAIN_DOMAIN} {
+	encode zstd gzip
+
+	# Uzun ders ses dosyalarının /import ile yüklenebilmesi için (MAX_IMPORT_MB=500)
+	request_body {
+		max_size 512MB
+	}
+
+	reverse_proxy api:8000
+}

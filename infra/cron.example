@@ -1,0 +1,15 @@
+# Retain otomatik yedekleme ve eski ses temizliği örnekleri (Faz 9.4)
+#
+# --- Linux / Ubuntu VPS (crontab -e) ---
+# Her gece 03:30'da veritabanı + depolama yedeği al, 04:00'te eski ses dosyalarını temizle:
+#
+# 30 3 * * * cd /opt/Retain && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T api python -m app.cli backup --out /data/storage/backups/nightly-$(date +\%Y\%m\%d) >> /var/log/retain-backup.log 2>&1
+# 0 4 * * * cd /opt/Retain && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T api python -m app.cli cleanup >> /var/log/retain-cleanup.log 2>&1
+#
+# --- Windows Görev Zamanlayıcı (PowerShell) ---
+# Günlük yedek:
+#   Program:   docker
+#   Argüman:   compose -f E:\Retain\infra\docker-compose.yml exec -T api python -m app.cli backup --out /data/storage/backups/nightly
+# Günlük eski ses temizliği:
+#   Program:   docker
+#   Argüman:   compose -f E:\Retain\infra\docker-compose.yml exec -T api python -m app.cli cleanup
