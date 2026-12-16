@@ -115,6 +115,7 @@ export function QuietSessionScreen({ kind }: { kind: 'note' | 'board' }) {
         title: null,
         mode: setup.mode,
         studyOutputs: setup.studyOutputs,
+        cardLangMode: setup.cardLangMode,
         sourceLang: setup.course?.defaultLang ?? 'auto',
         note: kind === 'note' ? text : null,
         photoUris: photos,

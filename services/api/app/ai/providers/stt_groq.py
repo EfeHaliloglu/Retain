@@ -36,6 +36,8 @@ class GroqSTT:
         )
 
     def transcribe(self, path: Path, *, lang: str | None, vocabulary: list[str]) -> SttResult:
+        # Ders sözlüğü (S9) bilerek kullanılmaz: ne `prompt`'a ne başka bir alana (ADR-002).
+        del vocabulary
         data: dict[str, str | list[str]] = {
             "model": self.model,
             "response_format": "verbose_json",

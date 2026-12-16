@@ -5,7 +5,15 @@ import * as schema from '@/db/schema';
 import { createTestDb } from '@/db/test-db';
 import type { AnyDb } from '@/features/sync/apply';
 
-import { audioMime, createLocalCourse, createQuietSession, enqueueImport, saveNote, titleFromFile } from './enqueue';
+import {
+  audioMime,
+  createLocalCourse,
+  createQuietSession,
+  enqueueImport,
+  saveNote,
+  titleFromFile,
+  toCardLangMode,
+} from './enqueue';
 import { UploadRunner, type Transport } from './runner';
 
 const SHA = 'a'.repeat(64);
@@ -309,4 +317,48 @@ test('not listesi yüklenirken yeni not eklenirse liste yeniden gönderilir', as
   const [task] = await db.select().from(schema.uploadTasks).where(eq(schema.uploadTasks.kind, 'notes'));
   expect(task.state).toBe('uploaded');
   expect((await db.select().from(schema.notes)).every((n) => n.uploadState === 'uploaded')).toBe(true);
+});
+
+test('kart dili ayarı oturumla sunucuya gider (S8)', async () => {
+  const imported = await enqueueImport(db, {
+    courseId: null,
+    cardLangMode: 'bilingual',
+    title: 'Algorithms 1',
+    sourceLang: 'en',
+    uri: 'file:///data/imports/b.m4a',
+    sha256: SHA,
+    mimeType: 'audio/mp4',
+    durationMs: 60_000,
+    recordedAt: null,
+    now: 1000,
+  });
+  const quiet = await createQuietSession(db, {
+    courseId: null,
+    title: null,
+    mode: 'lecture',
+    cardLangMode: 'tr',
+    sourceLang: 'en',
+    note: 'Amortized analysis',
+    photoUris: [],
+    now: 2000,
+  });
+  const plain = await importOne();
+  const sent: Record<string, string> = {};
+  const { t } = fakeTransport();
+  const r = new UploadRunner(db, {
+    ...t,
+    async putSession(s) {
+      sent[s.id] = toCardLangMode(s.cardLangMode);
+    },
+  });
+  await r.start();
+  await r.idle();
+  expect(sent).toEqual({ [imported]: 'bilingual', [quiet]: 'tr', [plain]: 'same' });
+});
+
+test('bilinmeyen kart dili değeri `same` olur', () => {
+  expect(toCardLangMode('bilingual')).toBe('bilingual');
+  expect(toCardLangMode('tr')).toBe('tr');
+  expect(toCardLangMode('source')).toBe('same');
+  expect(toCardLangMode(null)).toBe('same');
 });

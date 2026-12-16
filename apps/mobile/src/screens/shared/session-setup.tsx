@@ -61,12 +61,13 @@ export function useSessionSetup() {
   const [picked, setCourseId] = useState<string | null | undefined>(undefined);
   const [mode, setMode] = useState<SessionMode>('lecture');
   const meetingStudy = useSettings((s) => s.meetingStudy);
+  const cardLangMode = useSettings((s) => s.cardLangMode);
   const active = (id: string | null) => (id && courses.data.some((c) => c.id === id) ? id : null);
   const courseId =
     picked !== undefined ? picked : (active(courseAt(defaults.data.slots, now)) ?? active(defaults.data.lastCourseId));
   const course = courses.data.find((c) => c.id === courseId) ?? null;
   const studyOutputs = mode === 'meeting' ? meetingStudy : true;
-  return { courses: courses.data, courseId, setCourseId, course, mode, setMode, studyOutputs };
+  return { courses: courses.data, courseId, setCourseId, course, mode, setMode, studyOutputs, cardLangMode };
 }
 
 export type SessionSetup = ReturnType<typeof useSessionSetup>;

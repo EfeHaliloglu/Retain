@@ -16,8 +16,8 @@ from sqlalchemy.orm import Session
 from app import storage
 from app.audio import ffmpeg
 from app.ids import uuid7
-from app.models import AudioSegment, Course, Job, TranscriptSeg
-from app.worker.stages.common import StageContext, StageError, get_session, record_usage
+from app.models import AudioSegment, Job, TranscriptSeg
+from app.worker.stages.common import StageContext, StageError, course_glossary, get_session, record_usage
 
 # Yazıya dökme sırasında geçici `idx` = seq * IDX_STRIDE + yerel sıra. Bütün segmentler bitince
 # orkestratör `renumber_transcript` ile 0'dan başlayan kesintisiz sıraya çevirir.
@@ -102,10 +102,10 @@ def transcribe(db: Session, job: Job, ctx: StageContext) -> None:
     s = get_session(db, job)
     if not seg.normalized_path:
         raise StageError("segment henüz normalize edilmedi")
-    course = db.get(Course, s.course_id) if s.course_id else None
     lang = None if s.source_lang == "auto" else s.source_lang
-    # Ders sözlüğü yalnızca destekleyen sağlayıcıya gider; Whisper'a verilmez (ADR-002).
-    vocabulary = list(course.glossary or []) if course and ctx.stt.name == "gemini" else []
+    # Ders sözlüğü (S9) her sağlayıcıya verilir ama yalnızca Gemini kullanır (`custom_vocabulary`).
+    # Groq/Whisper onu hiçbir alana koymaz (ADR-002); Groq→Gemini yedeğinde de yalnızca Gemini alır.
+    vocabulary = course_glossary(db, s)
     result = ctx.stt.transcribe(storage.abs_path(seg.normalized_path), lang=lang, vocabulary=vocabulary)
 
     db.execute(delete(TranscriptSeg).where(TranscriptSeg.audio_segment_id == seg.id))

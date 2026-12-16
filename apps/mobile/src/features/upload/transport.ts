@@ -8,7 +8,7 @@ import { unwrap, type Api, type Connection } from '@/api/client';
 import { ApiError, fromProblem } from '@/api/errors';
 import { sessionSchema } from '@/api/schemas';
 
-import type { SessionMode } from './enqueue';
+import { toCardLangMode, type SessionMode } from './enqueue';
 import type { Transport } from './runner';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -79,7 +79,7 @@ export function createTransport(api: Api, conn: Connection): Transport {
             title: s.title,
             live: s.live,
             source_lang: s.sourceLang,
-            card_lang_mode: s.cardLangMode as 'same',
+            card_lang_mode: toCardLangMode(s.cardLangMode),
             recorded_at: iso(s.recordedAt),
           },
         }),
