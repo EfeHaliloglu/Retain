@@ -20,6 +20,35 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 
 ## Faz 7: Zenginleştirme (sürüyor)
 
+### 2026-12-16
+
+- **7.9 Dışa aktarma (kod bitti, `1878afa`):** `features/export`: Anki TSV (Anki 2.1.55+ dosya
+  başlıkları: `#guid` kart kimliği, yeniden aktarınca kopya yerine güncelleme; yerleşik not türleri
+  "Basic", "Basic (and reversed card)", "Cloze"; deste `Retain::<ders>`, etiket `retain <oturum>`;
+  alanlar HTML, satır sonu `<br>`, tırnaklı alan CSV kuralıyla) ve Markdown (ders → oturum: TL;DR,
+  bölümler, ana noktalar, toplantı çıktıları, tanımlar, formüller, kartlar). Yalnızca `active` ve
+  `needs_review` kartlar; içeriksiz oturum yok. Dosya önbelleğe `.txt`/`.md` yazılır, paylaşım menüsü
+  açılır. Ayarlar → Dışa aktar (bütün dersler) ve ders sayfasının sonunda (o ders). jest 8 yeni test.
+  **Açık:** emülatörde paylaşım denemesi ve dosyanın gerçek Anki'ye aktarılması (kabul kriteri).
+- **7.6 Çift dilli kartlar ve 7.7 Ders sözlüğü (kod bitti, `fb28d87`, alt ajan; birleştirme `f932f59`):**
+  - 7.6: migration yok (`sessions.card_lang_mode` 0001'den beri var). Ayar artık test üretimine de
+    gidiyor; `cards.v2.md`, `quiz.v2.md` (çift dilde terim kaynak dilde, gerisi Türkçe). Telefonda
+    Ayarlar → Diller (Kaynak dil / Türkçe / Çift dilli), `study_outputs` ile aynı yoldan oturuma
+    yazılıp yüklemede gönderiliyor (önceden hep `same` gidiyordu).
+  - 7.7: `common.py` `course_glossary()`: dersin sözlüğü + dersin diğer oturumlarının kavramları
+    (önem, sonra yenilik sırası; büyük/küçük harf yok sayılarak tekil; en çok 1 000). Özet, kart ve
+    test görev bloğuna gider (önbellekli döküm bloğuna değil); `consolidate.v2.md`: sözlük yalnızca
+    yazım ve bağlam için, kaynak değil. Groq hiç almaz (ADR-002); Gemini `custom_vocabulary`.
+    Düzeltilen hata: sözlük yalnızca `ctx.stt.name == "gemini"` iken gidiyordu, varsayılan
+    Groq→Gemini yedeğinde Gemini'ye hiç gitmiyordu. `tests/test_glossary.py` (11 test).
+  - Sapmalar: sözlük "önceki" değil dersin bütün diğer oturumlarından; öğrenilen terimler
+    `courses.glossary`'ye yazılmıyor (telefondan gelenle çakışmasın); arayüz dili ayarı eklenmedi;
+    "Yeniden yaz" kart dilini kullanmıyor; v2 istemleri gerçek modelle ölçülmedi.
+- **Doğrulama (birleşik):** jest 159/159, tsc ve lint temiz; pytest 109 geçti, ruff temiz.
+- **Asıl sunucu (8000)** yeni uçlar ve istemlerle yeniden derlendi (migration yok), sağlıklı.
+- **Emülatör:** bu oturumda `retain37` açılmadı (önce 10 dk `offline`, soğuk açılışta sessizce kapandı,
+  sonra erken aşamada takıldı). `ask-and-exam` e2e ve dışa aktarma denemesi bu yüzden koşmadı.
+
 ### 2026-12-14
 
 - **7.2 Kart düzenleme (bitti, `132408c`):** sunucuda `PATCH/DELETE /v1/cards/{id}` (`base_version`,
