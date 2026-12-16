@@ -22,6 +22,13 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 
 ### 2026-12-16
 
+- **7.10 LaTeX gösterimi (kod bitti):** `react-native-webview` (yeni yerel modül; yeni APK gerekir) ve
+  yerel `katex` paketi eklendi. `features/math/latex.ts` (`hasLatex`, `splitMath`, `renderLatexHtml`):
+  CDN'siz, `katex.renderToString(..., { output: 'mathml' })` ile yerel MathML çıktısı, para tutarları
+  (`$100`) formül sanılmaz, düz metin HTML kaçışlanır. `design/components/math-text.tsx`: yalnızca
+  formül varsa (ya da `displayOnly`) WebView yükler, düz metinde yerel `Body`/`CardFront`/`Question`
+  döner. Oturum Özet Formüller, Oturum Kartlar, Çalış kart yüzleri ve Mini test soru/açıklamasına
+  bağlandı. jest 6 yeni test (toplam 196/196), tsc ve eslint temiz.
 - **7.1 Kaynağı dinle (S2, kod bitti):** `features/audio` (`clip.ts`, `source.ts`, `player.ts`) ve
   `screens/shared/listen-button.tsx`. İlk kaynak döküm parçasının (`sNNN`, tahta/not atlanır) 2 sn
   öncesinden başlayıp 15 sn çalar; telefondaki `recordings` parçaları ve `offset_ms` kullanılır

@@ -23,8 +23,8 @@ import { isApiError } from '@/api/errors';
 import { db } from '@/db/client';
 import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
-import { Button, Horizon, Markdown, Slab } from '@/design/components';
-import { Body, BodyStrong, Caption, CardFront, Display, Title, UI } from '@/design/text';
+import { Button, Horizon, Markdown, MathText, Slab } from '@/design/components';
+import { Body, BodyStrong, Caption, Display, Title, UI } from '@/design/text';
 import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
 import { localDb, syncInBackground, useUploads } from '@/features/background';
 import { stopAudioClip, useAudioClip } from '@/features/audio/player';
@@ -581,8 +581,8 @@ function buildItems(sessionId: string, tab: Tab, c: Content): Item[] {
             text(
               `fm${i}`,
               <View style={styles.chapter}>
-                <BodyStrong selectable>{f.latex}</BodyStrong>
-                <Body tone="muted">{f.meaning}</Body>
+                <MathText text={f.latex} displayOnly />
+                <MathText text={f.meaning} tone="muted" />
               </View>,
             ),
           ),
@@ -619,8 +619,8 @@ function buildItems(sessionId: string, tab: Tab, c: Content): Item[] {
             style={({ pressed }) => pressed && styles.pressedCard}
           >
             <Slab>
-              <CardFront>{plain(faces.front)}</CardFront>
-              <Body tone="muted">{plain(faces.back)}</Body>
+              <MathText text={plain(faces.front)} variant="card" />
+              <MathText text={plain(faces.back)} tone="muted" />
               {c.audio.length > 0 && k.sourceIds.length > 0 && (
                 <ListenButton
                   clipKey={`card:${k.id}`}

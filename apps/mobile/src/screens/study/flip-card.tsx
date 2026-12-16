@@ -15,11 +15,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Slab } from '@/design/components';
+import { MathText, Slab } from '@/design/components';
 import { haptic } from '@/design/haptics';
 import { duration, motion, useReducedMotion } from '@/design/motion';
-import { Body, Caption, CardFront } from '@/design/text';
+import { Caption, CardFront } from '@/design/text';
 import { skyForDate, space } from '@/design/tokens';
+import { hasLatex } from '@/features/math/latex';
 import { cardFaces, plain, type Span } from '@/features/study/faces';
 import type { Grade } from '@/features/study/fsrs';
 import type { StudyCard } from '@/features/study/store';
@@ -113,7 +114,7 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
           <Animated.View style={[styles.face, back]} pointerEvents={flipped ? 'auto' : 'none'}>
             <Face card={card} where={where}>
               <Spans spans={faces.back} />
-              {card.extra ? <Body tone="muted">{card.extra}</Body> : null}
+              {card.extra ? <MathText text={card.extra} tone="muted" align="center" /> : null}
               {card.sourceIds.length > 0 && (
                 <ListenButton
                   clipKey={`study:${card.id}`}
@@ -129,8 +130,12 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
   );
 }
 
-/** Boşluk ve cevap parçaları `dew` renginde. */
+/** Boşluk ve cevap parçaları `dew` renginde; formül varsa yerel KaTeX ile çizilir. */
 function Spans({ spans }: { spans: Span[] }) {
+  const full = spans.map((s) => s.text).join('');
+  if (hasLatex(full)) {
+    return <MathText text={full} variant="card" align="center" />;
+  }
   return (
     <CardFront>
       {spans.map((s, i) =>

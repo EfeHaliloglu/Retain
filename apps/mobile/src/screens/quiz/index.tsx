@@ -11,10 +11,10 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Slab } from '@/design/components';
+import { Button, MathText, Slab } from '@/design/components';
 import { haptic } from '@/design/haptics';
 import { Icon } from '@/design/icons';
-import { Body, BodyStrong, Caption, Question, Title, UI } from '@/design/text';
+import { Body, BodyStrong, Caption, Title, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
@@ -126,7 +126,7 @@ function QuestionView({
 
   return (
     <View style={styles.question}>
-      <Question>{item.prompt}</Question>
+      <MathText text={item.prompt} variant="question" />
 
       {options ? (
         <View style={styles.options} accessibilityRole="radiogroup">
@@ -190,7 +190,7 @@ function QuestionView({
       {answer && (
         <View style={styles.explain} accessibilityLiveRegion="polite">
           <BodyStrong tone={answer.correct ? 'accent' : 'attention'}>{answer.correct ? t.correct : t.wrong}</BodyStrong>
-          <Body tone="muted">{item.explanation}</Body>
+          <MathText text={item.explanation} tone="muted" />
           {item.sourceIds && item.sourceIds.length > 0 && (
             <ListenButton
               clipKey={`quiz:${item.id}`}
