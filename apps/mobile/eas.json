@@ -11,6 +11,7 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": { "RETAIN_ARCH": "arm64" },
       "android": { "buildType": "apk" }
     },
     "production": {
