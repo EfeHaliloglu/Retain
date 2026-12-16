@@ -1,7 +1,7 @@
 /**
  * Ayarlar (README §8.10): sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket, ders
  * programı, toplantı çıktıları; çalışma (hedef hatırlama oranı, günlük yeni kart) ve bildirimler
- * (Faz 6). Bildirim izni yalnızca bir bildirim ayarı açılınca istenir.
+ * (Faz 6), dışa aktarma (Faz 7.9). Bildirim izni yalnızca bir bildirim ayarı açılınca istenir.
  */
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -19,6 +19,7 @@ import { color, space, touch } from '@/design/tokens';
 import { formatHm } from '@/features/schedule/slots';
 import { ensurePermission } from '@/features/notify';
 import { fill, formatPercent, strings } from '@/i18n';
+import { ExportActions } from '@/screens/shared/export-actions';
 import { Chip } from '@/screens/shared/session-setup';
 import { useConnection } from '@/state/connection';
 import { useSettings } from '@/state/settings';
@@ -194,6 +195,10 @@ export function SettingsScreen() {
           value={settings.meetingStudy}
           onChange={settings.setMeetingStudy}
         />
+      </Section>
+
+      <Section title={strings.export.title}>
+        <ExportActions scope={{ kind: 'all' }} name={strings.export.allName} />
       </Section>
     </ScrollView>
   );

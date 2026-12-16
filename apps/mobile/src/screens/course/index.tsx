@@ -1,7 +1,7 @@
 /**
  * Ders sayfası (README §8.7, Faz 6.6): özet (oturum, kart, bugün, öğrenilen, ortalama hatırlama),
  * "Bu dersi çalış", "Karma test oluştur" (S5: oturum ve soru sayısı seçilir), "Derse sor" (S11,
- * bütün ders), ders saatleri (S10) ve oturum listesi. Hafıza haritası (Could) sonra.
+ * bütün ders), ders saatleri (S10), oturum listesi ve dışa aktarma (7.9). Hafıza haritası (Could) sonra.
  */
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
@@ -21,6 +21,7 @@ import { formatHm, sortSlots } from '@/features/schedule/slots';
 import { layerHeight } from '@/features/session/view';
 import { courseStats } from '@/features/study/store';
 import { fill, formatDay, formatPercent, strings } from '@/i18n';
+import { ExportActions } from '@/screens/shared/export-actions';
 import { Chip } from '@/screens/shared/session-setup';
 import { useSettings } from '@/state/settings';
 
@@ -174,6 +175,13 @@ export function CourseScreen({ id }: { id: string }) {
               })}
             </View>
           </View>
+
+          {data.stats.sessions > 0 && (
+            <View style={styles.section}>
+              <Title accessibilityRole="header">{strings.export.title}</Title>
+              <ExportActions scope={{ kind: 'course', id }} name={data.course.title} note={false} />
+            </View>
+          )}
         </>
       )}
     </ScrollView>
