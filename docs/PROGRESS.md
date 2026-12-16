@@ -47,7 +47,7 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - **Doğrulama (birleşik):** jest 159/159, tsc ve lint temiz; pytest 109 geçti, ruff temiz.
 - **Asıl sunucu (8000)** yeni uçlar ve istemlerle yeniden derlendi (migration yok), sağlıklı.
 - **Emülatör:** bu oturumda `retain37` açılmadı (önce 10 dk `offline`, soğuk açılışta sessizce kapandı,
-  sonra erken aşamada takıldı). `ask-and-exam` e2e ve dışa aktarma denemesi bu yüzden koşmadı.
+  sonra iki kez GPU başlatmasında, AMD Vulkan, 130 MB bellekte takıldı; `-gpu swiftshader_indirect` de uygulanmadı). `ask-and-exam` e2e ve dışa aktarma denemesi bu yüzden koşmadı.
 
 ### 2026-12-14
 
