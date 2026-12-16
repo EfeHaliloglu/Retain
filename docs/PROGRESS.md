@@ -35,10 +35,12 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 - **9.4 Sunucu yedeği ve temizlik:** `python -m app.cli backup` (`pg_dump` + `storage.tar.gz`) ve
   `python -m app.cli cleanup` (`AUDIO_RETENTION_DAYS`, `--dry-run`, yalnızca eski ses dosyalarını
   siler, tahta fotoğrafları ve yedekler kalır).
-- **9.5 Kalıcı sunucu yapılandırması (ADR-005):** Ücretsiz uzak VPS (**Oracle Cloud Always Free
-  Ampere A1** + DuckDNS + Docker Compose + Caddy otomatik HTTPS) seçildi. `docs/adr/005-kalici-sunucu.md`,
-  `infra/docker-compose.prod.yml` (8000 portunu dışarıya kapatır, 80/443 Caddy üzerinden açar),
-  `infra/Caddyfile` (512 MB yükleme sınırı) ve `infra/cron.example` eklendi.
+- **9.5 Kalıcı sunucu kurulumu (ADR-005, canlı):** Oracle Cloud `eu-frankfurt-1` bölgesinde
+  Always Free `VM.Standard.E2.1.Micro` (Ubuntu 24.04, 1 GB RAM + 2 GB swap) oluşturuldu; VCN +
+  host `iptables` 80/443 açıldı, Docker 29.10.2 kuruldu, `/opt/Retain` klonlandı, otomatik gece
+  `cli backup` (03:30) ve `cli cleanup` (04:00) cron'u eklendi. Adres: `https://92-5-3-200.sslip.io`
+  (Caddy otomatik Let's Encrypt HTTPS). SSH anahtarı yerelde `%USERPROFILE%\.ssh\retain-oci.key`.
+  EAS `preview` APK (`arm64-v8a`) bulutta derleniyor (`7c942eb`).
 - **9.6 Kullanım kılavuzu:** `docs/USER_GUIDE.md` baştan sona Türkçe tamamlandı (ücretsiz VPS,
   DuckDNS, API anahtarları, eşleştirme, EAS/yerel imzalama + keystore yedeği, S24 kurulum & pil
   ayarı, güncelleme, günlük yedek ve geri yükleme).

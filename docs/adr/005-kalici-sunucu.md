@@ -27,8 +27,13 @@ sunucu istiyor.
 ## Karar
 
 Varsayılan kalıcı sunucu yolu **OCI Always Free (Ubuntu 24.04) + Docker Compose + Caddy** olarak
-seçildi (`infra/docker-compose.prod.yml`, `infra/Caddyfile`). Ücretsiz alan adı için DuckDNS
-önerilir.
+seçildi (`infra/docker-compose.prod.yml`, `infra/Caddyfile`).
+
+**Canlı kurulum notu (2026-12-17):** `eu-frankfurt-1` bölgesinde 3 AD'nin tamamında `A1.Flex`
+kapasitesi dolu olduğu için yine Always Free olan **`VM.Standard.E2.1.Micro`** (1/8 OCPU, 1 GB RAM)
++ **2 GB swap** üzerinde kurulum yapıldı. Ücretsiz alan adı için hesap gerektirmeyen
+**`92-5-3-200.sslip.io`** ile Caddy otomatik Let's Encrypt HTTPS sertifikası alır (istenirse ileride
+DuckDNS veya özel alan adına tek satırla geçilebilir).
 
 ## Sonuçlar
 
