@@ -379,13 +379,13 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [ ] 7.5 **Karma sınav (S5):** ders sayfasından birden çok oturumu seçip `POST /v1/courses/{id}/exam`. **M**
 - [x] 7.6 **Çift dilli kartlar (S8)** ve kart dili ayarı (`card_lang_mode`). **S**
 - [x] 7.7 **Ders sözlüğü (S9):** dersin kavramları özet/kart prompt'larına bağlam ve Gemini Transcribe'a `custom_vocabulary` olarak gider; Whisper `prompt`'una **verilmez** (ADR-002). **S**
-- [ ] 7.8 Arama: `expo-sqlite`'ta FTS5 açıksa kartlar, tanımlar ve döküm üzerinde tam metin arama; değilse `LIKE` (karar ADR olarak). **M**
+- [x] 7.8 Arama: `expo-sqlite`'ta FTS5 açıksa kartlar, tanımlar ve döküm üzerinde tam metin arama; değilse `LIKE` (karar ADR olarak). **M**
 - [x] 7.9 Dışa aktarma: Anki TSV (cloze biçimi dahil) ve Markdown; paylaşım menüsü. **M**
 - [ ] 7.10 LaTeX gösterimi: yerel paketlenmiş KaTeX, WebView yalnızca formül varsa yüklenir. **M**
-- [ ] 7.11 Maliyet ekranı (S7): bu ay, oturum başına, bütçeye kalan; bütçe aşımında uygulamada açık uyarı. **S**
+- [x] 7.11 Maliyet ekranı (S7): bu ay, oturum başına, bütçeye kalan; bütçe aşımında uygulamada açık uyarı. **S**
 - [ ] 7.12 Hafıza haritası (Could): dersin kartları retrievability opaklığıyla noktalar; bir bölgeye dokununca o kartlarla kısa tekrar; `dataviz` ilkeleri. **L**
 - [ ] 7.13 *(Yalnızca Plan B ile)* Kayıt bildiriminde "İşaret koy" eylemi. **M**
-  - Durum (2026-12-16): 7.2, 7.6, 7.7, 7.9 bitti (7.9'un Anki'ye aktarma denemesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md).
+  - Durum (2026-12-16): 7.2, 7.6, 7.7, 7.8 (ADR-004, FTS5), 7.9, 7.11 bitti (7.9'un Anki'ye aktarma denemesi ve ekranların emülatörde denenmesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md).
   - Not (7.5): karma sınav yapay zekâsız, telefonda mevcut doğrulanmış sorulardan; `POST /v1/courses/{id}/exam` yazılmadı.
 
 **Kabul kriterleri**

@@ -44,10 +44,24 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
   - Sapmalar: sözlük "önceki" değil dersin bütün diğer oturumlarından; öğrenilen terimler
     `courses.glossary`'ye yazılmıyor (telefondan gelenle çakışmasın); arayüz dili ayarı eklenmedi;
     "Yeniden yaz" kart dilini kullanmıyor; v2 istemleri gerçek modelle ölçülmedi.
-- **Doğrulama (birleşik):** jest 159/159, tsc ve lint temiz; pytest 109 geçti, ruff temiz.
-- **Asıl sunucu (8000)** yeni uçlar ve istemlerle yeniden derlendi (migration yok), sağlıklı.
+- **7.8 Tam metin arama (bitti, `4eac119`, ADR-004):** FTS5 (`search_fts`, migration 0005; Drizzle
+  şemasında değil). Metin `foldTr` ile katlanıp dizinlenir (unicode61 Türkçe i'leri yanlış katlıyor),
+  asıl yazım ayrı sütunda; kelimeler önek, hepsi geçmeli, `bm25`. Dizin tetikleyiciyle değil: arama
+  öncesi `refreshIndex` oturum içerik imzası değişen oturumları yeniden yazar. Arşivde arama artık
+  kartlar, tanımlar, döküm, başlık ve özette; eşleşmeler (Kart / Tanım / Döküm mm:ss / Oturum) arama
+  kutusunun altında, döküm eşleşmesi dökümü o anda açar, kart eşleşmesi kart düzenlemeyi.
+  Kök bulma yok ("ışığın" ≠ "ışık"). jest 6 yeni test.
+- **7.11 Maliyet ekranı (kod bitti, `00778a3`, alt ajan; birleştirme `ea32113`):** mevcut `GET /v1/usage`
+  genişletildi (yalnızca ekleme): `by_session` (en pahalı önce), `by_stage` (iş türü; kuyruk dışı
+  çağrılar `direct`), `unattributed_usd`. Telefonda `/usage` ekranı (bu ay, bütçe/kalan, oturum ve aşama
+  listesi), Ayarlar'da "Maliyet (bu ay)" satırı. Bütçe aşımı önceden uygulamada hiç görünmüyordu:
+  arşivin üstünde ve bütçe bekleyen oturumun işleniyor görünümünde uyarı (dokununca `/usage`).
+  Notlar: ay sunucunun UTC ayı; arşiv uyarısı 5 dk'da bir ya da ekran yeniden açılınca yenilenir.
+- **Doğrulama (birleşik):** jest 169/169, tsc ve lint temiz; pytest 111 geçti, ruff temiz.
+- **Asıl sunucu (8000)** 7.6/7.7/7.11 değişiklikleriyle yeniden derlendi (migration yok), sağlıklı.
+- **Telefon migration'ı 0005** (arama dizini) yeni APK gerektirmez; JS ile gelir.
 - **Emülatör:** bu oturumda `retain37` açılmadı (önce 10 dk `offline`, soğuk açılışta sessizce kapandı,
-  sonra iki kez GPU başlatmasında, AMD Vulkan, 130 MB bellekte takıldı; `-gpu swiftshader_indirect` de uygulanmadı). `ask-and-exam` e2e ve dışa aktarma denemesi bu yüzden koşmadı.
+  sonra iki kez GPU başlatmasında, AMD Vulkan, 130 MB bellekte takıldı; `-gpu swiftshader_indirect` de uygulanmadı). `ask-and-exam` e2e, dışa aktarma, arama ve maliyet ekranının emülatörde denenmesi bu yüzden yapılmadı.
 
 ### 2026-12-14
 
