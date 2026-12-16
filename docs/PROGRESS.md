@@ -18,6 +18,25 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
 
+## Faz 8: Cila, erişilebilirlik, performans (sürüyor)
+
+### 2026-12-16
+
+- **8.1 Yoğuşma (kod bitti):** `design/condensation.ts` (deterministik damla planı, en fazla 24 damla,
+  toplam ≤ 2 200 ms), `design/components/condensation.tsx` (600 ms bulut koyulaşması, `dew` damlaları
+  ufuktan düşüp levhaya dönüşür, dokununca hemen atlanır, azaltılmış harekette 150 ms basit belirme),
+  `features/session/condensation-seen.ts` (`sync_meta`'da `condensed:<id>` ile oturum başına tek
+  sefer). `SessionScreen`'de `Processing → ready` geçişine bağlandı. jest 4 yeni test.
+- **8.2 Dokunsal geri bildirim & azaltılmış hareket:** `export-actions.tsx` ve `ask/index.tsx` hata
+  yollarına `haptic('error')` eklendi; bütün animasyonlar `useReducedMotion()` ile uyumlu.
+- **8.3 TalkBack & uzun kart kaydırma:** `FlipCard` artık kart yüzünü `"Ön yüz"` / `"Arka yüz"` olarak
+  `accessibilityLiveRegion="polite"` ile okur; uzun kart metni `ScrollView` içinde kaydırılabilir
+  (%200 font ölçeğine hazırlık).
+- **8.7 Metin incelemesi:** `i18n/i18n.test.ts`'e README §7.9 ve §7.10 otomatik denetimi eklendi
+  (emoji, özür, belirsiz "Tamam"/"Gönder" düğmeleri, orta nokta, düğmede ok — tüm `tr` ve `en`
+  metinleri 0 ihlal).
+- **Doğrulama:** jest 42/42 suite (201/201 test), `tsc --noEmit` ve `expo lint` 0 hata / 0 uyarı.
+
 ## Faz 7: Zenginleştirme (sürüyor)
 
 ### 2026-12-16

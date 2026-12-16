@@ -4,7 +4,7 @@
  * döner. Azaltılmış harekette çevirme kısa çapraz geçiş, kaydırma yine çalışır (düğmeler de var).
  */
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
@@ -97,8 +97,9 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
       <Animated.View style={[styles.wrap, drag]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={flipped ? plain(faces.back) : plain(faces.front)}
+          accessibilityLabel={`${flipped ? t.backFace : t.frontFace}: ${flipped ? plain(faces.back) : plain(faces.front)}`}
           accessibilityHint={flipped ? t.gradeHint : t.flipHint}
+          accessibilityLiveRegion="polite"
           disabled={flipped}
           onPress={() => {
             haptic('cardFlip');
@@ -154,7 +155,9 @@ function Spans({ spans }: { spans: Span[] }) {
 function Face({ card, where, children }: { card: StudyCard; where: string; children: ReactNode }) {
   return (
     <Slab sky={skyForDate(card.at)} fill style={styles.slab}>
-      <View style={styles.body}>{children}</View>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {children}
+      </ScrollView>
       <View style={styles.meta}>
         <Caption tone="muted">{where}</Caption>
         {card.origin === 'mistake' && <Caption tone="attention">{t.mistake}</Caption>}
@@ -168,6 +171,6 @@ const styles = StyleSheet.create({
   press: { flex: 1 },
   face: { ...StyleSheet.absoluteFill, backfaceVisibility: 'hidden' },
   slab: { flex: 1 },
-  body: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg },
+  body: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg },
   meta: { alignItems: 'center', gap: space.xs },
 });

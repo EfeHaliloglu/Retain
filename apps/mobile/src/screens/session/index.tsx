@@ -23,7 +23,7 @@ import { isApiError } from '@/api/errors';
 import { db } from '@/db/client';
 import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
-import { Button, Horizon, Markdown, MathText, Slab } from '@/design/components';
+import { Button, Condensation, Horizon, Markdown, MathText, Slab } from '@/design/components';
 import { Body, BodyStrong, Caption, Display, Title, UI } from '@/design/text';
 import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
 import { localDb, syncInBackground, useUploads } from '@/features/background';
@@ -31,6 +31,7 @@ import { stopAudioClip, useAudioClip } from '@/features/audio/player';
 import { loadSessionAudio, type ClipTarget } from '@/features/audio/source';
 import { resolveClip, type LocalSegment } from '@/features/audio/clip';
 import { useStatusPoll } from '@/features/session/status-poll';
+import { hasSeenCondensation, markCondensationSeen } from '@/features/session/condensation-seen';
 import {
   buildTimeline,
   isReady,
@@ -80,13 +81,39 @@ async function loadSession(id: string): Promise<Loaded> {
 
 /** `at`: dökümde açılacak an (ms; Derse sor atıfından). */
 export function SessionScreen({ id, at }: { id: string; at?: number }) {
+  const { height } = useWindowDimensions();
   const live = useLive<Loaded>(['sessions', 'upload_tasks', 'cards', 'courses'], () => loadSession(id), [id], {
     row: null,
     tasks: [],
     cards: 0,
   });
+  const sawProcessing = useRef(false);
+  const [condensing, setCondensing] = useState(false);
+
+  const row = live.data.row;
+  const tasks = live.data.tasks;
+  const cards = live.data.cards;
+  const ready = !!row && isReady(row.session.status) && sessionUpload(tasks).kind === 'done';
+
+  useEffect(() => {
+    if (!live.loaded || !row) return;
+    if (!ready) {
+      sawProcessing.current = true;
+      return;
+    }
+    if (!sawProcessing.current || cards <= 0) return;
+    let alive = true;
+    hasSeenCondensation(localDb, id).then((seen) => {
+      if (!alive || seen) return;
+      void markCondensationSeen(localDb, id);
+      setCondensing(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [live.loaded, row, ready, cards, id]);
+
   if (!live.loaded) return <View style={styles.root} />;
-  const { row, tasks, cards } = live.data;
   if (!row) return <NotFound />;
   const s = row.session;
   const sky = skyForDate(s.recordedAt ?? s.createdAt);
@@ -101,8 +128,19 @@ export function SessionScreen({ id, at }: { id: string; at?: number }) {
     courseId: s.courseId,
     meta,
   };
-  if (isReady(s.status) && sessionUpload(tasks).kind === 'done') {
-    return <SessionContent id={id} header={header} at={at} />;
+  if (ready) {
+    return (
+      <View style={styles.root}>
+        <SessionContent id={id} header={header} at={at} />
+        {condensing && (
+          <Condensation
+            cardCount={cards}
+            horizonY={Math.round(height * 0.22)}
+            onComplete={() => setCondensing(false)}
+          />
+        )}
+      </View>
+    );
   }
   return <Processing id={id} header={header} status={s.status} tasks={tasks} />;
 }

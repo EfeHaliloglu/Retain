@@ -23,6 +23,7 @@ import { isApiError } from '@/api/errors';
 import { useLive } from '@/db/live';
 import * as schema from '@/db/schema';
 import { Button } from '@/design/components';
+import { haptic } from '@/design/haptics';
 import { Body, BodyStrong, Caption, Display, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, measure, radius, space, touch } from '@/design/tokens';
@@ -75,6 +76,7 @@ export function AskScreen({ scope }: { scope: AskScope }) {
       setQuestion('');
     } catch (e) {
       log.warn('soru', e);
+      haptic('error');
       setProblem(
         isApiError(e) && (e.kind === 'network' || e.kind === 'timeout')
           ? t.offline
