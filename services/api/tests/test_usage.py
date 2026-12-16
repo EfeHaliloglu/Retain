@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from app.ai import pricing
 from app.ai.providers.base import Usage
 from app.config import get_settings
 from app.ids import uuid7
-from app.models import Job, StudySession, UsageEvent
+from app.models import Job, StudySession, Summary, UsageEvent
 from tests.conftest import new_session, upload_segment
 
 
@@ -110,3 +111,37 @@ def test_usage_month_validation(client: TestClient, auth: dict[str, str]) -> Non
     assert client.get("/v1/usage?month=2026-13", headers=auth).status_code == 422
     r = client.get("/v1/usage?month=2020-01", headers=auth).json()
     assert r["month"] == "2020-01" and r["spent_usd"] == 0 and r["by_model"] == []
+
+
+def test_usage_by_session_and_stage(
+    client: TestClient, auth: dict[str, str], db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Maliyet ekranı (S7, 7.11): oturum başına (pahalıdan ucuza) ve aşama başına toplam."""
+    monkeypatch.setattr(get_settings(), "monthly_budget_usd", 2.0)
+    a = uuid.UUID(new_session(client, auth, title="Algoritmalar 3"))
+    b = uuid.UUID(new_session(client, auth))  # başlıksız: özet başlığı kullanılır
+    db.add(Summary(session_id=b, title="Özetten başlık", tldr="-", prompt_version="t"))
+    job = Job(id=uuid7(), session_id=a, kind="cards", status="done")
+    db.add(job)
+    db.flush()
+    for sid, usd, jid in ((a, 0.25, job.id), (a, 0.5, None), (b, 0.1, None), (None, 0.05, None)):
+        ev = UsageEvent(session_id=sid, job_id=jid, provider="a", model="m", cost_usd_estimate=usd)
+        db.add(ev)
+    db.commit()
+
+    u = client.get("/v1/usage", headers=auth).json()
+    assert u["spent_usd"] == 0.9 and u["remaining_usd"] == 1.1 and u["budget_exceeded"] is False
+    assert u["sessions"] == 2 and u["unattributed_usd"] == 0.05
+    assert [(x["session_id"], x["title"], x["calls"], x["cost_usd"]) for x in u["by_session"]] == [
+        (str(a), "Algoritmalar 3", 2, 0.75),
+        (str(b), "Özetten başlık", 1, 0.1),
+    ]
+    assert u["by_session"][0]["mode"] == "lecture"
+    assert {x["key"]: x["cost_usd"] for x in u["by_stage"]} == {"direct": 0.65, "cards": 0.25}
+
+    old = client.get("/v1/usage?month=2020-01", headers=auth).json()
+    assert old["by_session"] == [] and old["by_stage"] == [] and old["unattributed_usd"] == 0
+
+
+def test_usage_requires_auth(client: TestClient) -> None:
+    assert client.get("/v1/usage").status_code == 401

@@ -1,7 +1,8 @@
 /**
  * Ayarlar (README §8.10): sunucu durumu, eşleştirmeyi kaldır, titreşim, azaltılmış hareket, ders
  * programı, toplantı çıktıları; çalışma (hedef hatırlama oranı, günlük yeni kart) ve bildirimler
- * (Faz 6), dışa aktarma (Faz 7.9). Bildirim izni yalnızca bir bildirim ayarı açılınca istenir.
+ * (Faz 6), maliyet (Faz 7.11), dışa aktarma (Faz 7.9). Bildirim izni yalnızca bir bildirim ayarı
+ * açılınca istenir.
  */
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -19,7 +20,8 @@ import { color, space, touch } from '@/design/tokens';
 import { formatHm } from '@/features/schedule/slots';
 import { CARD_LANG_MODES } from '@/features/upload/enqueue';
 import { ensurePermission } from '@/features/notify';
-import { fill, formatPercent, strings } from '@/i18n';
+import { formatUsd, useUsage } from '@/features/usage/usage';
+import { fill, formatPercent, lang, strings } from '@/i18n';
 import { ExportActions } from '@/screens/shared/export-actions';
 import { Chip } from '@/screens/shared/session-setup';
 import { useConnection } from '@/state/connection';
@@ -215,10 +217,39 @@ export function SettingsScreen() {
         />
       </Section>
 
+      <Section title={strings.usage.settingsTitle}>
+        <CostRow />
+      </Section>
+
       <Section title={strings.export.title}>
         <ExportActions scope={{ kind: 'all' }} name={strings.export.allName} />
       </Section>
     </ScrollView>
+  );
+}
+
+/** Maliyet (bu ay): kısa özet; dokununca Maliyet ekranı (S7, Faz 7.11). */
+function CostRow() {
+  const usage = useUsage();
+  const u = usage.data;
+  const exceeded = u?.budget_exceeded ?? false;
+  const spent = u ? formatUsd(u.spent_usd, lang) : '';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push('/usage')}
+      style={({ pressed }) => [styles.action, styles.row, pressed && styles.pressed]}
+    >
+      {u && (
+        <Body tone={exceeded ? 'error' : 'night'}>
+          {u.budget_usd === null
+            ? fill(strings.usage.summaryUnlimited, { spent })
+            : fill(strings.usage.summary, { spent, budget: formatUsd(u.budget_usd, lang) })}
+        </Body>
+      )}
+      {exceeded && <Caption tone="error">{strings.usage.exceededTitle}</Caption>}
+      <UI tone="accent">{strings.usage.open}</UI>
+    </Pressable>
   );
 }
 

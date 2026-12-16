@@ -40,7 +40,9 @@ import {
 } from '@/features/session/view';
 import { cardFaces, plain } from '@/features/study/faces';
 import { sessionUpload } from '@/features/upload/queue';
+import { BUDGET_EXCEEDED } from '@/features/usage/usage';
 import { fill, formatClock, formatDay, formatPercent, strings } from '@/i18n';
+import { BudgetBanner } from '@/screens/shared/budget-banner';
 
 const t = strings.session;
 const tp = strings.processing;
@@ -231,6 +233,8 @@ function Processing({
               })}
           </View>
         )}
+        {/* Bütçe doldu: işler sunucuda bekliyor, hata değil (README §5.11). */}
+        {!failed && server?.error === BUDGET_EXCEEDED && <BudgetBanner waiting />}
         {server?.eta_seconds != null && !failed && (
           <Caption tone="muted">
             {fill(tp.eta, {

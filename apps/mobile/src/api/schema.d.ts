@@ -1042,6 +1042,16 @@ export interface components {
             budget_usd: number | null;
             /** By Model */
             by_model: components["schemas"]["UsageLine"][];
+            /**
+             * By Session
+             * @default []
+             */
+            by_session: components["schemas"]["UsageSessionLine"][];
+            /**
+             * By Stage
+             * @default []
+             */
+            by_stage: components["schemas"]["UsageStageLine"][];
             /** Jobs Waiting For Budget */
             jobs_waiting_for_budget: number;
             /** Month */
@@ -1052,6 +1062,40 @@ export interface components {
             sessions: number;
             /** Spent Usd */
             spent_usd: number;
+            /**
+             * Unattributed Usd
+             * @default 0
+             */
+            unattributed_usd: number;
+        };
+        /** UsageSessionLine */
+        UsageSessionLine: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Course Id */
+            course_id: string | null;
+            /** Mode */
+            mode: string;
+            /** Recorded At */
+            recorded_at: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Title */
+            title: string | null;
+        };
+        /** UsageStageLine */
+        UsageStageLine: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Key */
+            key: string;
         };
         /** ValidationError */
         ValidationError: {
