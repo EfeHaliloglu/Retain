@@ -22,6 +22,13 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 
 ### 2026-12-16
 
+- **8.6 Uygulama simgesi ve açılış ekranı:** `apps/mobile/scripts/make-icons.mjs` (`sharp`) eklendi;
+  README §7.8'e göre gök/gece bölünmüş daire + `dew` damlası SVG'sinden `icon.png`, Android adaptive
+  katmanları (`background`, `foreground`, `monochrome`), `splash-icon.png` ve `favicon.png` üretildi.
+  `app.config.ts` güncellendi.
+- **8.8 Tasarım incelemesi:** `docs/design-review.md` yazıldı; README §7.10 yasak listesinin 12
+  maddesi, 23 WCAG AA kontrast çifti (`npm run check:contrast`) ve gök shader kararı (gradyan kalır)
+  doğrulandı. Cihaz ekran görüntüleri ve 8.4/8.4b/8.5 cihaz ölçümleri emülatör/S24 bekliyor.
 - **8.1 Yoğuşma (kod bitti):** `design/condensation.ts` (deterministik damla planı, en fazla 24 damla,
   toplam ≤ 2 200 ms), `design/components/condensation.tsx` (600 ms bulut koyulaşması, `dew` damlaları
   ufuktan düşüp levhaya dönüşür, dokununca hemen atlanır, azaltılmış harekette 150 ms basit belirme),

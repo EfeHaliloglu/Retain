@@ -67,6 +67,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -75,6 +76,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "check:contrast": "node scripts/check_contrast.mts",
+    "make:icons": "node scripts/make-icons.mjs",
     "test": "jest",
     "doctor": "expo-doctor",
     "gen:api": "bash ../../scripts/gen-api-types.sh"

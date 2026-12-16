@@ -23,7 +23,7 @@ const config: ExpoConfig = {
     package: 'com.retain.app',
     versionCode: 1,
     adaptiveIcon: {
-      // Geçici simge; asıl simge Faz 8'de scripts/make-icons.mjs ile üretilecek.
+      // scripts/make-icons.mjs (Faz 8.6, README §7.8) ile SVG'den üretilir.
       backgroundColor: '#0E1830',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
@@ -45,7 +45,7 @@ const config: ExpoConfig = {
       {
         backgroundColor: '#0E1830',
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 160,
       },
     ],
     [

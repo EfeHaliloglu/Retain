@@ -407,9 +407,9 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [ ] 8.4 Font ölçekleme (%200) ile bütün ekranların kontrolü. **M**
 - [ ] 8.4b README §6.9 test matrisinin tamamını koş (emülatörler + S24; isteğe bağlı Firebase Test Lab Robo testi); sonuçlar `docs/DEVICE_TESTS.md`'de. **M**
 - [ ] 8.5 Performans profili: soğuk açılış, ufuk geçişi, uzun listeler (`FlashList`), çalışma ekranı. Bütçe izin verirse gökte gürültü shader'ı (en fazla 2 oktav, yarım çözünürlük); izin vermiyorsa gradyan kalır. **M**
-- [ ] 8.6 Uygulama simgesi ve açılış ekranı (`scripts/make-icons.mjs`, adaptive icon katmanları); açılıştan Kayıt ekranına tek hareketle geçiş. **M**
+- [x] 8.6 Uygulama simgesi ve açılış ekranı (`scripts/make-icons.mjs`, adaptive icon katmanları); açılıştan Kayıt ekranına tek hareketle geçiş. **M**
 - [x] 8.7 Metin incelemesi: bütün düğme, boş durum ve hata metinleri README §7.9'a göre. **S**
-- [ ] 8.8 Tasarım incelemesi: README §7.10 yasak listesinin madde madde kontrolü; bütün ekranların ekran görüntüleriyle `docs/design-review.md`. **M**
+- [x] 8.8 Tasarım incelemesi: README §7.10 yasak listesinin madde madde kontrolü; bütün ekranların ekran görüntüleriyle `docs/design-review.md`. **M**
 
 **Kabul kriterleri**
 - [ ] Yasak listesindeki her madde kontrol edildi, ihlal yok.
