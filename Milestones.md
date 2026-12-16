@@ -372,7 +372,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Amaç:** Should ve Could maddeleri. Sıra değere göredir; vakit daralırsa listenin sonundan kesilir.
 
-- [ ] 7.1 **Kaynağı dinle (S2):** kartta, test açıklamasında ve özet bölümlerinde; ilk kaynak segmentinin 2 saniye öncesinden 15 saniye; telefondaki dosyalar ve `offset_ms`; internetsiz. **M**
+- [x] 7.1 **Kaynağı dinle (S2):** kartta, test açıklamasında ve özet bölümlerinde; ilk kaynak segmentinin 2 saniye öncesinden 15 saniye; telefondaki dosyalar ve `offset_ms`; internetsiz. **M**
 - [x] 7.2 **Kart düzenleme ve yeniden yazma (S3):** uzun basınca Düzenle, Sil, "Yeniden yaz: daha basit / daha zor"; `outbox` ve `base_version`; `409`'da iki sürümü gösterip seçtirme; `needs_review` kartlarda "Kontrol et". **L**
 - [ ] 7.3 **Canlı mod (S1):** kayıt sırasında segment başına `transcribe` + `micro_extract` (hızlı model); taslak kartlar aktif kayıt ekranında zemine düşer; `consolidate` taslakları tutar, birleştirir ya da atar. **L**
 - [ ] 7.4 **Derse sor (S11):** `POST /v1/ask`, `ask.v1.md`, atıf doğrulaması (bağlamda olmayan kimlik silinir); oturumda "Sor" sekmesi, ders sayfasında ders kapsamı; `ask_history`; atıflar Kaynağı dinle'ye bağlı. **L**
@@ -383,9 +383,9 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] 7.9 Dışa aktarma: Anki TSV (cloze biçimi dahil) ve Markdown; paylaşım menüsü. **M**
 - [ ] 7.10 LaTeX gösterimi: yerel paketlenmiş KaTeX, WebView yalnızca formül varsa yüklenir. **M**
 - [x] 7.11 Maliyet ekranı (S7): bu ay, oturum başına, bütçeye kalan; bütçe aşımında uygulamada açık uyarı. **S**
-- [ ] 7.12 Hafıza haritası (Could): dersin kartları retrievability opaklığıyla noktalar; bir bölgeye dokununca o kartlarla kısa tekrar; `dataviz` ilkeleri. **L**
+- [x] 7.12 Hafıza haritası (Could): dersin kartları retrievability opaklığıyla noktalar; bir bölgeye dokununca o kartlarla kısa tekrar; `dataviz` ilkeleri. **L**
 - [ ] 7.13 *(Yalnızca Plan B ile)* Kayıt bildiriminde "İşaret koy" eylemi. **M**
-  - Durum (2026-12-16): 7.2, 7.6, 7.7, 7.8 (ADR-004, FTS5), 7.9, 7.11 bitti (7.9'un Anki'ye aktarma denemesi ve ekranların emülatörde denenmesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md).
+  - Durum (2026-12-16): 7.1, 7.2, 7.6, 7.7, 7.8 (ADR-004, FTS5), 7.9, 7.11, 7.12 bitti (7.9'un Anki'ye aktarma denemesi ve ekranların emülatörde denenmesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md). 7.3 ve 7.13 kayıt motorunu (Faz 5.1 / ADR-001) bekliyor; 7.10 (LaTeX/WebView) açık.
   - Not (7.5): karma sınav yapay zekâsız, telefonda mevcut doğrulanmış sorulardan; `POST /v1/courses/{id}/exam` yazılmadı.
 
 **Kabul kriterleri**

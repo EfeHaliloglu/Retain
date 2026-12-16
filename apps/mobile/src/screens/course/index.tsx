@@ -1,7 +1,7 @@
 /**
  * Ders sayfası (README §8.7, Faz 6.6): özet (oturum, kart, bugün, öğrenilen, ortalama hatırlama),
- * "Bu dersi çalış", "Karma test oluştur" (S5: oturum ve soru sayısı seçilir), "Derse sor" (S11,
- * bütün ders), ders saatleri (S10), oturum listesi ve dışa aktarma (7.9). Hafıza haritası (Could) sonra.
+ * Hafıza haritası (Faz 7.12), "Bu dersi çalış", "Karma test oluştur" (S5), "Derse sor" (S11),
+ * ders saatleri (S10), oturum listesi ve dışa aktarma (7.9).
  */
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { router } from 'expo-router';
@@ -19,11 +19,13 @@ import { localDb } from '@/features/background';
 import { EXAM_COUNTS, EXAM_DEFAULT } from '@/features/quiz/exam';
 import { formatHm, sortSlots } from '@/features/schedule/slots';
 import { layerHeight } from '@/features/session/view';
-import { courseStats } from '@/features/study/store';
+import { courseStats, loadCourseMemoryMap } from '@/features/study/store';
 import { fill, formatDay, formatPercent, strings } from '@/i18n';
 import { ExportActions } from '@/screens/shared/export-actions';
 import { Chip } from '@/screens/shared/session-setup';
 import { useSettings } from '@/state/settings';
+
+import { MemoryMap } from './memory-map';
 
 const t = strings.course;
 
@@ -51,8 +53,10 @@ async function loadCourse(id: string, newPerDay: number, retention: number) {
   const quizBySession = new Map(perSession.map((r) => [r.sessionId, Number(r.n)]));
   const quiz = perSession.reduce((sum, r) => sum + Number(r.n), 0);
   const canAsk = sessions.length > 0;
-  const stats = await courseStats(localDb, id, new Date(), newPerDay, retention);
-  return { course, sessions, slots, quiz, quizBySession, canAsk, stats };
+  const now = new Date();
+  const stats = await courseStats(localDb, id, now, newPerDay, retention);
+  const memoryMap = await loadCourseMemoryMap(localDb, id, now, retention);
+  return { course, sessions, slots, quiz, quizBySession, canAsk, stats, memoryMap };
 }
 
 export function CourseScreen({ id }: { id: string }) {
@@ -131,6 +135,13 @@ export function CourseScreen({ id }: { id: string }) {
               )}
             </View>
           </View>
+
+          {data.memoryMap.length > 0 && (
+            <View style={styles.section}>
+              <Title accessibilityRole="header">{t.memoryMap}</Title>
+              <MemoryMap cards={data.memoryMap} />
+            </View>
+          )}
 
           <View style={styles.section}>
             <Title accessibilityRole="header">{t.times}</Title>

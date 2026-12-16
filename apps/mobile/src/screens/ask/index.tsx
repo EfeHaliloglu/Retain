@@ -1,11 +1,11 @@
 /**
  * Derse sor (S11, README §8.5 "Sor", §8.7): bir oturuma ya da bütün derse soru. Üstte önceki
  * sorular ve cevaplar, altta soru alanı. Cevaptaki her atıf numaralıdır; altındaki düğmeler
- * oturumun dökümünü o anda açar ("Kaynağı dinle" kayıt motoruyla gelecek).
+ * oturumun dökümünü o anda açar, ses telefondaysa doğrudan dinletir (S2).
  */
 import { eq } from 'drizzle-orm';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
@@ -27,9 +27,11 @@ import { Body, BodyStrong, Caption, Display, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, measure, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
+import { stopAudioClip } from '@/features/audio/player';
 import { askQuestion, loadHistory, splitAnswer, type AskEntry, type AskScope } from '@/features/ask/store';
 import { fill, formatClock, strings } from '@/i18n';
 import { createLogger } from '@/lib/logger';
+import { ListenButton } from '@/screens/shared/listen-button';
 import { useConnection } from '@/state/connection';
 
 const t = strings.ask;
@@ -59,6 +61,7 @@ export function AskScreen({ scope }: { scope: AskScope }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const online = useConnection((s) => !!s.api);
+  useEffect(() => () => stopAudioClip(), []);
 
   async function send() {
     const q = question.trim();
@@ -158,23 +161,32 @@ function Exchange({ entry }: { entry: AskEntry }) {
       {entry.citations.length > 0 && (
         <View style={styles.cites}>
           {entry.citations.map((c, i) => (
-            <Pressable
-              key={c.source_id}
-              accessibilityRole="link"
-              accessibilityLabel={fill(t.citeLabel, {
-                n: i + 1,
-                at: c.start_ms !== null ? formatClock(c.start_ms) : t.noTime,
-              })}
-              onPress={() =>
-                router.push({
-                  pathname: '/session/[id]',
-                  params: { id: c.session_id, at: c.start_ms !== null ? String(c.start_ms) : '' },
-                })
-              }
-              style={({ pressed }) => [styles.cite, pressed && styles.pressed]}
-            >
-              <UI tone="accent">{`[${i + 1}] ${c.start_ms !== null ? formatClock(c.start_ms) : t.noTime}`}</UI>
-            </Pressable>
+            <View key={c.source_id} style={styles.citeGroup}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={fill(t.citeLabel, {
+                  n: i + 1,
+                  at: c.start_ms !== null ? formatClock(c.start_ms) : t.noTime,
+                })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/session/[id]',
+                    params: { id: c.session_id, at: c.start_ms !== null ? String(c.start_ms) : '' },
+                  })
+                }
+                style={({ pressed }) => [styles.cite, pressed && styles.pressed]}
+              >
+                <UI tone="accent">{`[${i + 1}] ${c.start_ms !== null ? formatClock(c.start_ms) : t.noTime}`}</UI>
+              </Pressable>
+              {c.start_ms !== null && (
+                <ListenButton
+                  clipKey={`ask:${entry.id}:${c.source_id}`}
+                  sessionId={c.session_id}
+                  target={{ atMs: c.start_ms }}
+                  compact
+                />
+              )}
+            </View>
           ))}
         </View>
       )}
@@ -198,6 +210,7 @@ const styles = StyleSheet.create({
   exchange: { gap: space.sm },
   mark: { color: color.dew },
   cites: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  citeGroup: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   cite: {
     minHeight: touch.min,
     paddingHorizontal: space.md,

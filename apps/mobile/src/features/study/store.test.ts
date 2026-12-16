@@ -4,7 +4,7 @@ import type { AnyDb } from '@/features/sync/apply';
 import { loadQuiz, recordAttempt } from '@/features/quiz/store';
 
 import { State } from './fsrs';
-import { courseStats, loadDeck, previewCard, recordReview, studyCounts } from './store';
+import { courseStats, loadCourseMemoryMap, loadDeck, previewCard, recordReview, studyCounts } from './store';
 
 const T0 = new Date(2026, 11, 10, 9, 0);
 const now = new Date(2026, 11, 14, 20, 0);
@@ -125,4 +125,20 @@ test('ders özeti', async () => {
   expect(s.learned).toBe(1);
   expect(s.due).toBe(0);
   expect(s.recall).toBeGreaterThan(0.9);
+});
+
+test('hafıza haritası ve seçili kartlarla kısa tekrar', async () => {
+  const before = await loadCourseMemoryMap(db, 'c1', now, 0.9);
+  expect(before).toHaveLength(1);
+  expect(before[0].id).toBe('k1');
+  expect(before[0].retrievability).toBeNull();
+
+  await recordReview(db, 'k1', 4, now, 0.9);
+  const later = new Date(now.getTime() + 86_400_000);
+  const after = await loadCourseMemoryMap(db, 'c1', later, 0.9);
+  expect(after[0].retrievability).toBeGreaterThan(0.9);
+
+  // Vadesi gelmemiş olsa bile seçili kart kapsamı o kartı hemen desteye alır.
+  const targeted = await loadDeck(db, later, { newLimit: 0, scope: { kind: 'cards', ids: ['k1'] } });
+  expect(targeted.entries.map((e) => e.cardId)).toEqual(['k1']);
 });

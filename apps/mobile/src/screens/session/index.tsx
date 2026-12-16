@@ -26,7 +26,10 @@ import * as schema from '@/db/schema';
 import { Button, Horizon, Markdown, Slab } from '@/design/components';
 import { Body, BodyStrong, Caption, CardFront, Display, Title, UI } from '@/design/text';
 import { color, measure, radius, skyForDate, space, touch, type SkyPalette } from '@/design/tokens';
-import { syncInBackground, useUploads } from '@/features/background';
+import { localDb, syncInBackground, useUploads } from '@/features/background';
+import { stopAudioClip, useAudioClip } from '@/features/audio/player';
+import { loadSessionAudio, type ClipTarget } from '@/features/audio/source';
+import { resolveClip, type LocalSegment } from '@/features/audio/clip';
 import { useStatusPoll } from '@/features/session/status-poll';
 import {
   buildTimeline,
@@ -43,6 +46,7 @@ import { sessionUpload } from '@/features/upload/queue';
 import { BUDGET_EXCEEDED } from '@/features/usage/usage';
 import { fill, formatClock, formatDay, formatPercent, strings } from '@/i18n';
 import { BudgetBanner } from '@/screens/shared/budget-banner';
+import { ListenButton } from '@/screens/shared/listen-button';
 
 const t = strings.session;
 const tp = strings.processing;
@@ -291,7 +295,18 @@ async function loadContent(id: string) {
     .select({ n: count() })
     .from(schema.quizItems)
     .where(and(eq(schema.quizItems.sessionId, id), ne(schema.quizItems.status, 'deleted')));
-  const content: Content = { summary: summary ?? null, concepts, cards, edits, segs, notes, boards, quiz: quiz?.n ?? 0 };
+  const audio = await loadSessionAudio(localDb, id);
+  const content: Content = {
+    summary: summary ?? null,
+    concepts,
+    cards,
+    edits,
+    segs,
+    notes,
+    boards,
+    quiz: quiz?.n ?? 0,
+    audio,
+  };
   return content;
 }
 
@@ -304,6 +319,7 @@ type Content = {
   notes: (typeof schema.notes.$inferSelect)[];
   boards: (typeof schema.boardNotes.$inferSelect)[];
   quiz: number;
+  audio: LocalSegment[];
 };
 const EMPTY: Content = {
   summary: null,
@@ -314,6 +330,7 @@ const EMPTY: Content = {
   notes: [],
   boards: [],
   quiz: 0,
+  audio: [],
 };
 type Item = { kind: 'text'; key: string; node: React.ReactNode } | TimelineEntry;
 
@@ -321,8 +338,11 @@ function SessionContent({ id, header, at }: { id: string; header: Header; at?: n
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>(at !== undefined ? 'transcript' : 'summary');
   const list = useRef<FlatList<Item>>(null);
+  const playingKey = useAudioClip((s) => s.playingKey);
+  const playClip = useAudioClip((s) => s.playClip);
+  useEffect(() => () => stopAudioClip(), []);
   const live = useLive(
-    ['summaries', 'concepts', 'cards', 'outbox', 'transcript_segs', 'notes', 'board_notes', 'quiz_items'],
+    ['summaries', 'concepts', 'cards', 'outbox', 'transcript_segs', 'notes', 'board_notes', 'quiz_items', 'recordings'],
     () => loadContent(id),
     [id],
     EMPTY,
@@ -333,7 +353,7 @@ function SessionContent({ id, header, at }: { id: string; header: Header; at?: n
     key: '__tabs',
     node: <Tabs tab={tab} onChange={setTab} />,
   };
-  const items = [bar, ...(live.loaded ? buildItems(tab, live.data) : [])];
+  const items = [bar, ...(live.loaded ? buildItems(id, tab, live.data) : [])];
   // Atıftan gelindiyse o ana en yakın (öncesindeki son) döküm satırı; bir kez kaydırılır.
   const focus = at !== undefined && tab === 'transcript' ? focusIndex(items, at) : -1;
   const focusKey = focus > 0 ? items[focus].key : null;
@@ -366,10 +386,16 @@ function SessionContent({ id, header, at }: { id: string; header: Header; at?: n
       ListHeaderComponentStyle={styles.noGap}
       renderItem={({ item }) =>
         item.kind === 'seg' ? (
-          <View style={[styles.seg, item.key === focusKey && styles.focused]}>
-            <Caption tone={item.key === focusKey ? 'accent' : 'muted'}>{formatClock(item.startMs)}</Caption>
-            <Body style={styles.segText}>{item.text}</Body>
-          </View>
+          <TranscriptRow
+            item={item}
+            focused={item.key === focusKey}
+            playing={playingKey === `seg:${id}:${item.key}`}
+            canPlay={live.data.audio.length > 0}
+            onPress={() => {
+              const clip = resolveClip(live.data.audio, item.startMs, { leadMs: 0 });
+              if (clip) void playClip(`seg:${id}:${item.key}`, clip);
+            }}
+          />
         ) : item.kind === 'note' || item.kind === 'board' ? (
           <Embedded item={item} />
         ) : item.key === '__tabs' ? (
@@ -390,6 +416,48 @@ function focusIndex(items: readonly Item[], at: number): number {
   });
   if (best === -1) best = items.findIndex((i) => i.kind === 'seg');
   return best;
+}
+
+/** Döküm satırı: yerel ses varsa dokununca o andan itibaren çalar (README §8.5). */
+function TranscriptRow({
+  item,
+  focused,
+  playing,
+  canPlay,
+  onPress,
+}: {
+  item: Extract<TimelineEntry, { kind: 'seg' }>;
+  focused: boolean;
+  playing: boolean;
+  canPlay: boolean;
+  onPress: () => void;
+}) {
+  const timeText = formatClock(item.startMs);
+  const highlight = playing || focused;
+  if (!canPlay) {
+    return (
+      <View style={[styles.seg, focused && styles.focused]}>
+        <Caption tone={focused ? 'accent' : 'muted'}>{timeText}</Caption>
+        <Body style={styles.segText}>{item.text}</Body>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        playing
+          ? fill(strings.audio.stopAt, { at: timeText })
+          : `${fill(strings.audio.playAt, { at: timeText })}: ${item.text}`
+      }
+      accessibilityState={{ selected: playing }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.seg, highlight && styles.focused, pressed && styles.pressedCard]}
+    >
+      <Caption tone={highlight ? 'accent' : 'muted'}>{timeText}</Caption>
+      <Body style={styles.segText}>{item.text}</Body>
+    </Pressable>
+  );
 }
 
 /** Dökümde gömülü kullanıcı notu (lamba rengi kenar) ve tahta notu (çiy rengi kenar). */
@@ -438,7 +506,7 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
-function buildItems(tab: Tab, c: Content): Item[] {
+function buildItems(sessionId: string, tab: Tab, c: Content): Item[] {
   const text = (key: string, node: React.ReactNode): Item => ({
     kind: 'text',
     key,
@@ -487,6 +555,14 @@ function buildItems(tab: Tab, c: Content): Item[] {
                   <UI tone="muted">{String(i + 1)}</UI>
                   <BodyStrong style={styles.flex}>{ch.title}</BodyStrong>
                   {at !== null && <Caption tone="muted">{formatClock(at)}</Caption>}
+                  {at !== null && c.audio.length > 0 && (
+                    <ListenButton
+                      clipKey={`ch:${sessionId}:${i}`}
+                      sessionId={sessionId}
+                      target={{ atMs: at } as ClipTarget}
+                      compact
+                    />
+                  )}
                 </View>
                 {!!ch.summary && <Body tone="muted">{ch.summary}</Body>}
               </View>,
@@ -526,8 +602,9 @@ function buildItems(tab: Tab, c: Content): Item[] {
           </View>,
         ),
       );
-    case 'cards':
+    case 'cards': {
       if (!c.cards.length) return [text('empty', <Body tone="muted">{t.noCards}</Body>)];
+      const starts = c.segs.map((s) => s.startMs);
       return c.cards.map((k) => {
         const faces = cardFaces(k);
         const edit = c.edits.get(k.id);
@@ -544,6 +621,14 @@ function buildItems(tab: Tab, c: Content): Item[] {
             <Slab>
               <CardFront>{plain(faces.front)}</CardFront>
               <Body tone="muted">{plain(faces.back)}</Body>
+              {c.audio.length > 0 && k.sourceIds.length > 0 && (
+                <ListenButton
+                  clipKey={`card:${k.id}`}
+                  sessionId={sessionId}
+                  target={{ sourceIds: k.sourceIds }}
+                  startsSorted={starts}
+                />
+              )}
               {k.status === 'needs_review' && <Caption tone="attention">{t.needsReview}</Caption>}
               {edit === 'conflict' && <Caption tone="attention">{strings.card.conflictNote}</Caption>}
               {edit === 'pending' && <Caption tone="muted">{strings.card.pendingNote}</Caption>}
@@ -551,6 +636,7 @@ function buildItems(tab: Tab, c: Content): Item[] {
           </Pressable>,
         );
       });
+    }
     case 'transcript': {
       const timeline = buildTimeline(c.segs, c.notes, c.boards);
       if (!timeline.length) return [text('empty', <Body tone="muted">{t.noTranscript}</Body>)];

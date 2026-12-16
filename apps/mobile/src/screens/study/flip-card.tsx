@@ -25,6 +25,7 @@ import type { Grade } from '@/features/study/fsrs';
 import type { StudyCard } from '@/features/study/store';
 import { gradeForSwipe } from '@/features/study/swipe';
 import { strings } from '@/i18n';
+import { ListenButton } from '@/screens/shared/listen-button';
 
 const t = strings.study;
 
@@ -104,15 +105,22 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
           }}
           style={styles.press}
         >
-          <Animated.View style={[styles.face, front]}>
+          <Animated.View style={[styles.face, front]} pointerEvents={flipped ? 'none' : 'auto'}>
             <Face card={card} where={where}>
               <Spans spans={faces.front} />
             </Face>
           </Animated.View>
-          <Animated.View style={[styles.face, back]} pointerEvents="none">
+          <Animated.View style={[styles.face, back]} pointerEvents={flipped ? 'auto' : 'none'}>
             <Face card={card} where={where}>
               <Spans spans={faces.back} />
               {card.extra ? <Body tone="muted">{card.extra}</Body> : null}
+              {card.sourceIds.length > 0 && (
+                <ListenButton
+                  clipKey={`study:${card.id}`}
+                  sessionId={card.sessionId}
+                  target={{ sourceIds: card.sourceIds }}
+                />
+              )}
             </Face>
           </Animated.View>
         </Pressable>

@@ -4,7 +4,7 @@
  * yanlış seçenek `lamp` kenar ve çarpı ikonuyla gösterilir; altında açıklama. Cevaplar telefona
  * yazılır (internetsiz çalışır). Sonuç ekranı: puan, soru bazında özet, "Yanlışları karta çevir".
  *
- * "Kaynağı dinle" kayıt motoruyla birlikte gelir (Faz 5.1 bekliyor); şimdilik yok.
+ * "Kaynağı dinle" (S2, Faz 7.1): telefondaki ses dosyası varsa açıklamanın altında görünür.
  */
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -18,9 +18,11 @@ import { Body, BodyStrong, Caption, Question, Title, UI } from '@/design/text';
 import { forFontScale, type } from '@/design/type';
 import { color, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
+import { stopAudioClip } from '@/features/audio/player';
 import { correctText, isCorrect, score, type Answer, type QuizItem } from '@/features/quiz/answer';
 import { loadQuiz, mistakesToCards, recordAttempt, type QuizScope } from '@/features/quiz/store';
 import { fill, strings } from '@/i18n';
+import { ListenButton } from '@/screens/shared/listen-button';
 import { useConnection } from '@/state/connection';
 
 const t = strings.quiz;
@@ -39,6 +41,7 @@ export function QuizScreen({ scope }: { scope: QuizScope }) {
     loadQuiz(localDb, scope).then((qs) => alive && setItems(qs));
     return () => {
       alive = false;
+      stopAudioClip();
     };
   }, [scope, round]);
 
@@ -92,7 +95,10 @@ export function QuizScreen({ scope }: { scope: QuizScope }) {
           answer={answer}
           onChoose={choose}
           last={index === (items?.length ?? 0) - 1}
-          onNext={() => setIndex((i) => i + 1)}
+          onNext={() => {
+            stopAudioClip();
+            setIndex((i) => i + 1);
+          }}
         />
       )}
 
@@ -185,6 +191,13 @@ function QuestionView({
         <View style={styles.explain} accessibilityLiveRegion="polite">
           <BodyStrong tone={answer.correct ? 'accent' : 'attention'}>{answer.correct ? t.correct : t.wrong}</BodyStrong>
           <Body tone="muted">{item.explanation}</Body>
+          {item.sourceIds && item.sourceIds.length > 0 && (
+            <ListenButton
+              clipKey={`quiz:${item.id}`}
+              sessionId={item.sessionId}
+              target={{ sourceIds: item.sourceIds }}
+            />
+          )}
           <Button label={last ? t.results : t.next} primary onPress={onNext} />
         </View>
       )}

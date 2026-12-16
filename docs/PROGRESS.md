@@ -22,6 +22,19 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 
 ### 2026-12-16
 
+- **7.1 Kaynağı dinle (S2, kod bitti):** `features/audio` (`clip.ts`, `source.ts`, `player.ts`) ve
+  `screens/shared/listen-button.tsx`. İlk kaynak döküm parçasının (`sNNN`, tahta/not atlanır) 2 sn
+  öncesinden başlayıp 15 sn çalar; telefondaki `recordings` parçaları ve `offset_ms` kullanılır
+  (içe aktarılan tek dosya ve çok parçalı kayıt), internetsiz. Tekil `expo-audio` çaları (yeni kesit
+  öncekini durdurur, süre dolunca ya da bitince serbest kalır). Çalış kart arka yüzü, Mini test
+  açıklaması, Oturum (Özet bölümleri, Kartlar, Döküm satırına dokununca çalma) ve Derse sor
+  atıflarına bağlandı. Yeni yerel modül yok; `icons.tsx`'e `play`/`stop` eklendi. jest 14 yeni test.
+- **7.12 Hafıza haritası (Could, kod bitti):** `features/study/memory-map.ts` ve
+  `screens/course/memory-map.tsx` (Skia `Canvas`/`Circle`, yeni yerel modül yok). Dersin kartları
+  kronolojik ızgarada nokta; opaklık FSRS `retrievability`, `R < 0.7` solanlar (`lamp`), yeni
+  kartlar boş halka. Bir bölgeye dokunmak çevredeki en zayıf kartlarla (en çok 10) `/study?cards=`
+  üzerinden vadeden bağımsız kısa tekrar başlatır; TalkBack için "Solanları çalış" düğmesi var.
+  jest 7 yeni test (toplam 190/190), tsc ve eslint temiz (0 uyarı).
 - **7.9 Dışa aktarma (kod bitti, `1878afa`):** `features/export`: Anki TSV (Anki 2.1.55+ dosya
   başlıkları: `#guid` kart kimliği, yeniden aktarınca kopya yerine güncelleme; yerleşik not türleri
   "Basic", "Basic (and reversed card)", "Cloze"; deste `Retain::<ders>`, etiket `retain <oturum>`;
