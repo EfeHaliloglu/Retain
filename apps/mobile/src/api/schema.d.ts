@@ -21,6 +21,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backup/review-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review State */
+        get: operations["get_review_state_v1_backup_review_state_get"];
+        /** Put Review State */
+        put: operations["put_review_state_v1_backup_review_state_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cards/{card_id}": {
         parameters: {
             query?: never;
@@ -172,7 +190,7 @@ export interface paths {
         get?: never;
         /**
          * Put Bookmarks
-         * @description ��aret listesini toptan de�i�tirir.
+         * @description İşaret listesini toptan değiştirir.
          */
         put: operations["put_bookmarks_v1_sessions__session_id__bookmarks_put"];
         post?: never;
@@ -193,8 +211,8 @@ export interface paths {
         put?: never;
         /**
          * Finalize
-         * @description Kay�t bitti: beklenen segment say�s�n� bildir. B�t�n segmentler gelince i�leme ba�lar.
-         *     Oturum `failed` ise ayn� �a�r� "yeniden dene" anlam�na gelir: hakk� biten i�ler kuyru�a d�ner.
+         * @description Kayıt bitti: beklenen segment sayısını bildir. Bütün segmentler gelince işleme başlar.
+         *     Oturum `failed` ise aynı çağrı "yeniden dene" anlamına gelir: hakkı biten işler kuyruğa döner.
          */
         post: operations["finalize_v1_sessions__session_id__finalize_post"];
         delete?: never;
@@ -230,8 +248,8 @@ export interface paths {
         get?: never;
         /**
          * Put Import
-         * @description Telefonda kaydedilmemi� tek par�a ses dosyas� (�r. ba�ka uygulamadan payla��lan kay�t).
-         *     Sunucu dosyay� ~5 dakikal�k segmentlere b�ler (README �4.5).
+         * @description Telefonda kaydedilmemiş tek parça ses dosyası (ör. başka uygulamadan paylaşılan kayıt).
+         *     Sunucu dosyayı ~5 dakikalık segmentlere böler (README §4.5).
          */
         put: operations["put_import_v1_sessions__session_id__import_put"];
         post?: never;
@@ -251,8 +269,8 @@ export interface paths {
         get?: never;
         /**
          * Put Notes
-         * @description Not listesini toptan de�i�tirir. De�i�meyen notlara dokunulmaz, b�ylece senkronda bo�una
-         *     yeniden g�nderilmezler; listede olmayan notlar silinir.
+         * @description Not listesini toptan değiştirir. Değişmeyen notlara dokunulmaz, böylece senkronda boşuna
+         *     yeniden gönderilmezler; listede olmayan notlar silinir.
          */
         put: operations["put_notes_v1_sessions__session_id__notes_put"];
         post?: never;
@@ -273,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Regenerate
-         * @description �zeti, kartlar� veya testi yeniden �ret. Ayn� hedef zaten s�radaysa yeni i� eklenmez.
+         * @description Özeti, kartları veya testi yeniden üret. Aynı hedef zaten sıradaysa yeni iş eklenmez.
          */
         post: operations["regenerate_v1_sessions__session_id__regenerate_post"];
         delete?: never;
@@ -292,7 +310,7 @@ export interface paths {
         get?: never;
         /**
          * Put Segment
-         * @description Ayn� `seq` ve ayn� hash gelirse `200`, yeni ise `201`, farkl� hash gelirse `409`.
+         * @description Aynı `seq` ve aynı hash gelirse `200`, yeni ise `201`, farklı hash gelirse `409`.
          */
         put: operations["put_segment_v1_sessions__session_id__segments__seq__put"];
         post?: never;
@@ -311,7 +329,7 @@ export interface paths {
         };
         /**
          * Status
-         * @description ��leme ekran� bunu 2 saniyede bir yoklar; de�i�iklik yoksa `304` g�vdesiz d�ner.
+         * @description İşleme ekranı bunu 2 saniyede bir yoklar; değişiklik yoksa `304` gövdesiz döner.
          */
         get: operations["status_v1_sessions__session_id__status_get"];
         put?: never;
@@ -377,6 +395,17 @@ export interface components {
             citations: components["schemas"]["Citation"][];
             /** Found */
             found: boolean;
+        };
+        /** BackupCounts */
+        BackupCounts: {
+            /** Card State */
+            card_state: number;
+            /** Quiz Attempts */
+            quiz_attempts: number;
+            /** Review Logs */
+            review_logs: number;
+            /** Schedule Slots */
+            schedule_slots: number;
         };
         /** BoardNoteOut */
         BoardNoteOut: {
@@ -559,7 +588,7 @@ export interface components {
             glyph?: string | null;
             /**
              * Id
-             * @description �stemci �retebilir (UUIDv7); bo�sa sunucu �retir.
+             * @description İstemci üretebilir (UUIDv7); boşsa sunucu üretir.
              */
             id?: string | null;
             /** Title */
@@ -755,6 +784,83 @@ export interface components {
              * @enum {string}
              */
             target: "summary" | "cards" | "quiz";
+        };
+        /** ReviewStateBackupIn */
+        ReviewStateBackupIn: {
+            /** Card State */
+            card_state?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Quiz Attempts */
+            quiz_attempts?: {
+                [key: string]: unknown;
+            }[];
+            /** Review Logs */
+            review_logs?: {
+                [key: string]: unknown;
+            }[];
+            /** Schedule Slots */
+            schedule_slots?: {
+                [key: string]: unknown;
+            }[];
+            /** Schema Version */
+            schema_version: number;
+        };
+        /** ReviewStateBackupMeta */
+        ReviewStateBackupMeta: {
+            counts: components["schemas"]["BackupCounts"];
+            /** Device Id */
+            device_id: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Schema Version */
+            schema_version: number;
+        };
+        /** ReviewStateBackupOut */
+        ReviewStateBackupOut: {
+            /** Card State */
+            card_state?: {
+                [key: string]: unknown;
+            }[];
+            /** Device Id */
+            device_id: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Quiz Attempts */
+            quiz_attempts?: {
+                [key: string]: unknown;
+            }[];
+            /** Review Logs */
+            review_logs?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Schedule Slots */
+            schedule_slots?: {
+                [key: string]: unknown;
+            }[];
+            /** Schema Version */
+            schema_version: number;
         };
         /** RewriteIn */
         RewriteIn: {
@@ -1141,6 +1247,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_state_v1_backup_review_state_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateBackupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_review_state_v1_backup_review_state_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewStateBackupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateBackupMeta"];
                 };
             };
             /** @description Validation Error */

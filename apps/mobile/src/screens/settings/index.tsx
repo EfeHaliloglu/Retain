@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,13 +15,16 @@ import { unwrap } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { meSchema } from '@/api/schemas';
 import { Slab } from '@/design/components';
+import { haptic } from '@/design/haptics';
 import { Body, Caption, Display, Title, UI } from '@/design/text';
 import { color, space, touch } from '@/design/tokens';
+import { localDb } from '@/features/background';
+import { BackupError, backupNow, lastBackupAt, restoreFromServer } from '@/features/backup/review-state';
 import { formatHm } from '@/features/schedule/slots';
 import { CARD_LANG_MODES } from '@/features/upload/enqueue';
 import { ensurePermission } from '@/features/notify';
 import { formatUsd, useUsage } from '@/features/usage/usage';
-import { fill, formatPercent, lang, strings } from '@/i18n';
+import { fill, formatDay, formatPercent, lang, strings } from '@/i18n';
 import { ExportActions } from '@/screens/shared/export-actions';
 import { Chip } from '@/screens/shared/session-setup';
 import { useConnection } from '@/state/connection';
@@ -224,7 +227,113 @@ export function SettingsScreen() {
       <Section title={strings.export.title}>
         <ExportActions scope={{ kind: 'all' }} name={strings.export.allName} />
       </Section>
+
+      <Section title={strings.backup.title}>
+        <BackupSection />
+      </Section>
     </ScrollView>
+  );
+}
+
+/** Tekrar geçmişi yedeği (S12, Faz 9.3): sunucuya yedekle / sunucudan geri yükle. */
+function BackupSection() {
+  const tb = strings.backup;
+  const api = useConnection((s) => s.api);
+  const [last, setLast] = useState<Date | null>(null);
+  const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+
+  useEffect(() => {
+    void lastBackupAt(localDb).then(setLast);
+  }, []);
+
+  async function doBackup() {
+    if (!api || busy) {
+      if (!api) setMsg({ text: tb.offline, error: true });
+      return;
+    }
+    setBusy('backup');
+    setMsg(null);
+    try {
+      const now = new Date();
+      const meta = await backupNow(api, localDb, now);
+      setLast(now);
+      haptic('correct');
+      setMsg({ text: fill(tb.done, { n: meta.counts.card_state }) });
+    } catch (e) {
+      haptic('error');
+      setMsg({
+        text: isApiError(e) && (e.kind === 'network' || e.kind === 'timeout') ? tb.offline : tb.failed,
+        error: true,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function confirmRestore() {
+    if (!api || busy) {
+      if (!api) setMsg({ text: tb.offline, error: true });
+      return;
+    }
+    Alert.alert(tb.restoreTitle, tb.restoreBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: tb.restoreConfirm,
+        onPress: async () => {
+          setBusy('restore');
+          setMsg(null);
+          try {
+            const counts = await restoreFromServer(api, localDb);
+            haptic('correct');
+            setMsg({ text: fill(tb.restored, { n: counts.cardState }) });
+          } catch (e) {
+            haptic('error');
+            const text =
+              e instanceof BackupError && e.code === 'unsupported_version'
+                ? tb.unsupported
+                : isApiError(e) && e.status === 404
+                  ? tb.notFound
+                  : isApiError(e) && (e.kind === 'network' || e.kind === 'timeout')
+                    ? tb.offline
+                    : tb.failed;
+            setMsg({ text, error: true });
+          } finally {
+            setBusy(null);
+          }
+        },
+      },
+    ]);
+  }
+
+  return (
+    <View style={styles.row}>
+      <Caption tone="muted">{tb.note}</Caption>
+      <Caption tone="muted">{last ? fill(tb.last, { at: formatDay(last) }) : tb.never}</Caption>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ busy: busy === 'backup', disabled: busy !== null }}
+        disabled={busy !== null}
+        onPress={() => void doBackup()}
+        style={({ pressed }) => [styles.action, (pressed || busy !== null) && styles.pressed]}
+      >
+        <UI tone="accent">{busy === 'backup' ? tb.working : tb.now}</UI>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ busy: busy === 'restore', disabled: busy !== null }}
+        disabled={busy !== null}
+        onPress={confirmRestore}
+        style={({ pressed }) => [styles.action, (pressed || busy !== null) && styles.pressed]}
+      >
+        <UI tone="accent">{busy === 'restore' ? tb.restoring : tb.restore}</UI>
+      </Pressable>
+      {msg && (
+        <Caption tone={msg.error ? 'error' : 'accent'} accessibilityLiveRegion="polite">
+          {msg.text}
+        </Caption>
+      )}
+    </View>
   );
 }
 

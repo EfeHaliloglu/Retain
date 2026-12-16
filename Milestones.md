@@ -425,10 +425,10 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Durdur ve sor:** Sunucunun yeri (evdeki bilgisayar + Tailscale önerilir, ya da VPS).
 
-- [ ] 9.1 İmzalama: yerel config plugin `plugins/withReleaseSigning.js` (anahtar bilgileri `RETAIN_KEYSTORE_*` ortam değişkenlerinden) veya EAS imzalama. Varsayılan APK evrensel (bütün mimariler); isteğe bağlı ikinci profil yalnızca `arm64-v8a`. **M**
-- [ ] 9.2 Sürüm numaralandırma (`version`, `versionCode`) ve kısa bir `CHANGELOG.md`. **S**
-- [ ] 9.3 **Tekrar geçmişi yedeği (S12):** `GET/PUT /v1/backup/review-state`; telefonda günlük otomatik yedek ve Ayarlar'da "Şimdi yedekle" / "Geri yükle"; geri yüklemede şema sürümü kontrolü. **M**
-- [ ] 9.4 Sunucu yedeği: `python -m app.cli backup` (`pg_dump` + depolama dizini) ve `cleanup` (ses saklama süresi); Windows Görev Zamanlayıcı ve cron örnekleri. **S**
+- [x] 9.1 İmzalama: yerel config plugin `plugins/withReleaseSigning.js` (anahtar bilgileri `RETAIN_KEYSTORE_*` ortam değişkenlerinden) veya EAS imzalama. Varsayılan APK evrensel (bütün mimariler); isteğe bağlı ikinci profil yalnızca `arm64-v8a`. **M**
+- [x] 9.2 Sürüm numaralandırma (`version`, `versionCode`) ve kısa bir `CHANGELOG.md`. **S**
+- [x] 9.3 **Tekrar geçmişi yedeği (S12):** `GET/PUT /v1/backup/review-state`; telefonda günlük otomatik yedek ve Ayarlar'da "Şimdi yedekle" / "Geri yükle"; geri yüklemede şema sürümü kontrolü. **M**
+- [x] 9.4 Sunucu yedeği: `python -m app.cli backup` (`pg_dump` + depolama dizini) ve `cleanup` (ses saklama süresi); Windows Görev Zamanlayıcı ve cron örnekleri. **S**
 - [ ] 9.5 Seçilen sunucu yolunun kurulumu (Tailscale `serve` ile HTTPS veya VPS + Caddy); diğer yollar rehberde kısa not. **M**
 - [ ] 9.6 `docs/USER_GUIDE.md`: Türkçe, adım adım: sunucu kurulumu, API anahtarları, eşleştirme, APK kurulumu, pil ayarı, keystore yedeği, güncelleme, yedekten geri yükleme. **M**
 - [ ] 9.7 **Durdur ve sor:** Kullanıcı yalnızca rehberi izleyerek kurulumu baştan yapsın; takıldığı her yer rehbere işlensin. **S**

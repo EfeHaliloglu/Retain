@@ -18,6 +18,28 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
 
+## Faz 9: Sürüm ve dağıtım (kod işleri bitti, sunucu yeri & rehber testi açık)
+
+### 2026-12-16
+
+- **9.1 İmzalama:** `apps/mobile/plugins/withReleaseSigning.js` config plugin'i eklendi
+  (`RETAIN_KEYSTORE_*` ortam değişkenleri varsa `android/app/build.gradle`'a `release` imzalama
+  ekler; yoksa dokunmaz). `app.config.ts`'te varsayılan sürüm evrensel APK, `RETAIN_ARCH=arm64`
+  ile yalnızca `arm64-v8a` profili.
+- **9.2 Sürüm ve CHANGELOG:** `CHANGELOG.md` oluşturuldu (`0.1.0`, `versionCode: 1`).
+- **9.3 Tekrar geçmişi yedeği (S12):** sunucuda `GET/PUT /v1/backup/review-state`
+  (`services/api/app/api/v1/backup.py`, atomik `STORAGE_DIR/backups/review-state.json`, max 20 MB),
+  OpenAPI sözleşmesi (`schema.d.ts`) güncellendi. Telefonda `features/backup/review-state.ts`
+  (`schema_version` denetimi, atomik geri yükleme, 24 saatte bir `background.ts` otomatik yedeği) ve
+  Ayarlar → Tekrar geçmişi yedeği ("Şimdi yedekle" / "Yedekten geri yükle").
+- **9.4 Sunucu yedeği ve temizlik:** `python -m app.cli backup` (`pg_dump` + `storage.tar.gz`) ve
+  `python -m app.cli cleanup` (`AUDIO_RETENTION_DAYS`, `--dry-run`, yalnızca eski ses dosyalarını
+  siler, tahta fotoğrafları ve yedekler kalır).
+- **Doğrulama:** backend pytest 115/115 + ruff temiz; mobil jest 43/43 suite (204/204 test),
+  `tsc --noEmit` ve `expo lint` 0 hata / 0 uyarı.
+- **Açık (kullanıcı kararı / kurulum):** sunucunun kalıcı yeri (9.5: ev bilgisayarı + Tailscale /
+  VPS + Caddy), `docs/USER_GUIDE.md` son hâli (9.6) ve kullanıcıyla baştan kurulum denemesi (9.7).
+
 ## Faz 8: Cila, erişilebilirlik, performans (sürüyor)
 
 ### 2026-12-16

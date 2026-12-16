@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 
 import { db } from '@/db/client';
+import { maybeAutoBackup } from '@/features/backup/review-state';
 import { syncNow } from '@/features/sync/pull';
 import { UploadRunner } from '@/features/upload/runner';
 import { createTransport } from '@/features/upload/transport';
@@ -43,6 +44,7 @@ export async function syncInBackground(): Promise<void> {
   try {
     await syncNow(api, localDb);
     useUploads.setState({ syncFailed: false });
+    void maybeAutoBackup(api, localDb).catch((e) => log.warn('otomatik yedek başarısız', e));
   } catch (e) {
     log.warn('senkron başarısız', e);
     useUploads.setState({ syncFailed: true });
