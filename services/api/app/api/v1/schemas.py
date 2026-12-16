@@ -166,6 +166,22 @@ class UsageLine(BaseModel):
     cost_usd: float
 
 
+class UsageSessionLine(BaseModel):
+    session_id: uuid.UUID
+    title: str | None  # oturum başlığı, yoksa özet başlığı
+    course_id: uuid.UUID | None
+    mode: str
+    recorded_at: datetime | None
+    calls: int
+    cost_usd: float
+
+
+class UsageStageLine(BaseModel):
+    key: str  # iş türü (`transcribe`, `cards` …); kuyruk dışı eşzamanlı çağrılar `direct`
+    calls: int
+    cost_usd: float
+
+
 class UsageOut(BaseModel):
     month: str
     budget_usd: float | None  # None: sınır yok
@@ -175,6 +191,9 @@ class UsageOut(BaseModel):
     jobs_waiting_for_budget: int
     sessions: int
     by_model: list[UsageLine]
+    by_session: list[UsageSessionLine] = []  # pahalıdan ucuza
+    by_stage: list[UsageStageLine] = []
+    unattributed_usd: float = 0  # oturuma bağlı olmayan (silinmiş oturum, ders sınavı …)
 
 
 class RegenerateIn(BaseModel):

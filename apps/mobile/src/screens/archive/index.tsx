@@ -31,6 +31,7 @@ import { archiveStatus, layerHeight, matchesQuery, type ArchiveStatus } from '@/
 import { studyCounts } from '@/features/study/store';
 import { sessionUpload, type UploadTask } from '@/features/upload/queue';
 import { fill, formatDay, formatPercent, lang, strings } from '@/i18n';
+import { BudgetBanner } from '@/screens/shared/budget-banner';
 import { Chip } from '@/screens/shared/session-setup';
 import { useSettings } from '@/state/settings';
 
@@ -168,6 +169,7 @@ export function ArchiveScreen() {
             {__DEV__ && <Button label={t.dev} onPress={() => router.push('/dev/menu')} />}
           </View>
           {syncFailed && <Caption tone="muted">{t.syncFailed}</Caption>}
+          <BudgetBanner />
           {sessions.length > 0 && (
             <>
               <TextInput

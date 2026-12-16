@@ -186,3 +186,40 @@ export type SessionPackage = z.infer<typeof packageSchema>;
 
 /** `PUT /v1/sessions/{id}` ve `finalize` yanıtı. */
 export { sessionSchema };
+
+/** `GET /v1/usage`: aylık maliyet özeti (S7, Faz 7.11). Bütçe `null`: sınır yok. */
+export const usageSchema = z.object({
+  budget_exceeded: z.boolean(),
+  budget_usd: z.number().nullable(),
+  by_model: z.array(
+    z.object({
+      audio_seconds: z.number(),
+      cache_read_tokens: z.number(),
+      calls: z.number(),
+      cost_usd: z.number(),
+      input_tokens: z.number(),
+      model: z.string(),
+      output_tokens: z.number(),
+      provider: z.string(),
+    }),
+  ),
+  by_session: z.array(
+    z.object({
+      calls: z.number(),
+      cost_usd: z.number(),
+      course_id: z.string().nullable(),
+      mode: z.string(),
+      recorded_at: z.string().nullable(),
+      session_id: z.string(),
+      title: z.string().nullable(),
+    }),
+  ),
+  by_stage: z.array(z.object({ calls: z.number(), cost_usd: z.number(), key: z.string() })),
+  jobs_waiting_for_budget: z.number(),
+  month: z.string(),
+  remaining_usd: z.number().nullable(),
+  sessions: z.number(),
+  spent_usd: z.number(),
+  unattributed_usd: z.number(),
+}) satisfies z.ZodType<S['UsageOut']>;
+export type Usage = z.infer<typeof usageSchema>;
