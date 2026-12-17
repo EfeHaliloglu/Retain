@@ -10,7 +10,7 @@ import { color as palette } from './tokens';
 
 export const ICON_STROKE = 1.75;
 
-export type IconName = 'sun' | 'star' | 'dash' | 'board' | 'drop' | 'layers' | 'check' | 'cross' | 'play' | 'stop';
+export type IconName = 'sun' | 'star' | 'dash' | 'board' | 'drop' | 'layers' | 'check' | 'cross';
 
 type Props = { name: IconName; size?: number; color?: string };
 
@@ -64,21 +64,8 @@ export function Icon({ name, size = 24, color = palette.chalk }: Props) {
       )}
       {name === 'check' && <Path d="M5.5 12.5 L10 17 L18.5 7.5" {...stroke} />}
       {name === 'cross' && <Path d="M7 7 L17 17 M17 7 L7 17" {...stroke} />}
-      {name === 'play' && <Path d="M8 5.5 L18.5 12 L8 18.5 Z" {...stroke} />}
-      {name === 'stop' && <Rect x={6.5} y={6.5} width={11} height={11} rx={1} {...stroke} />}
     </Svg>
   );
 }
 
-export const iconNames: readonly IconName[] = [
-  'sun',
-  'star',
-  'dash',
-  'board',
-  'drop',
-  'layers',
-  'check',
-  'cross',
-  'play',
-  'stop',
-];
+export const iconNames: readonly IconName[] = ['sun', 'star', 'dash', 'board', 'drop', 'layers', 'check', 'cross'];

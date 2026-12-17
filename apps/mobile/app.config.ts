@@ -4,9 +4,10 @@ import type { ExpoConfig } from 'expo/config';
 // (README §10). EAS derlemede EAS_BUILD_PROFILE'ı verir; yerelde `expo start` geliştirmedir.
 const profile = process.env.EAS_BUILD_PROFILE;
 const allowCleartext = profile === undefined || profile === 'development';
-// Geliştirme derlemesi veya `RETAIN_ARCH=arm64` yalnızca arm64-v8a üretir (daha küçük APK /
-// hızlı derleme). Varsayılan sürüm APK'sı evrenseldir (bütün mimariler, README §6.9, Faz 9.1).
-const buildArchs = profile === 'development' || process.env.RETAIN_ARCH === 'arm64' ? ['arm64-v8a'] : undefined;
+// Geliştirme derlemesi yalnızca S24'ün mimarisi için: 4 mimariyle Skia ve worklets'in C++
+// derlemesi EAS ücretsiz makinesinin belleğini aşıp Gradle'ı düşürdü. Sürüm APK'sı evrensel
+// kalır (README §6.9).
+const buildArchs = profile === 'development' ? ['arm64-v8a'] : undefined;
 
 // Uygulama kimliği README §6.9'da sabitlendi: paket adı ilk kurulumdan sonra değişmez.
 const config: ExpoConfig = {
@@ -22,7 +23,7 @@ const config: ExpoConfig = {
     package: 'com.retain.app',
     versionCode: 1,
     adaptiveIcon: {
-      // scripts/make-icons.mjs (Faz 8.6, README §7.8) ile SVG'den üretilir.
+      // Geçici simge; asıl simge Faz 8'de scripts/make-icons.mjs ile üretilecek.
       backgroundColor: '#0E1830',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
@@ -44,7 +45,7 @@ const config: ExpoConfig = {
       {
         backgroundColor: '#0E1830',
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        imageWidth: 76,
       },
     ],
     [
@@ -70,7 +71,6 @@ const config: ExpoConfig = {
     'expo-secure-store',
     ['expo-notifications', { color: '#0E1830' }],
     'expo-sqlite',
-    './plugins/withReleaseSigning.js',
   ],
   experiments: {
     typedRoutes: true,

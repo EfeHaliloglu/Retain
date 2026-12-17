@@ -42,6 +42,10 @@ DuckDNS veya özel alan adına tek satırla geçilebilir).
 - `api` servisi doğrudan internete açılmaz; yalnızca Caddy (80/443) üzerinden HTTPS ile erişilir.
 - `Caddyfile` 512 MB gövde sınırına izin verir, böylece uzun ders kayıtlarının içe aktarımı
   (`/import`) kesilmez.
-- Alternatif yollar (herhangi bir Linux VPS + Caddy veya ev bilgisayarı + Tailscale)
-  `docs/USER_GUIDE.md` içinde kısa not olarak yer alır; aynı `docker-compose.prod.yml` herhangi bir
-  Linux VPS'te birebir çalışır.
+- 1 GB RAM yeterli: yazıya dökme ve dil modeli bulut API'lerinde çalışır, sunucuda yalnızca
+  PostgreSQL, FastAPI, worker ve `ffmpeg` var (ölçüm 2026-12-17: ~380 MB kullanılan, ~340 MB swap).
+  Uzun kayıtlarda `ffmpeg` 1/8 OCPU ile yavaş olabilir; A1.Flex kapasitesi açılınca oraya taşınır.
+- Gece veritabanı yedeği `infra/cron.example`'daki `pg_dump` satırlarıyla alınır (uygulama koduna
+  bağlı değil); 9.4 yazılınca `app.cli backup/cleanup`'a geçilecek.
+- Aynı `docker-compose.prod.yml` herhangi bir Linux VPS'te birebir çalışır; alternatif yollar
+  (ev bilgisayarı + Tailscale) 9.6'da `docs/USER_GUIDE.md`'ye kısa not olarak girecek.

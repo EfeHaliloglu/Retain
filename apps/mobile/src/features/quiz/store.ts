@@ -30,7 +30,6 @@ export async function loadQuiz(db: AnyDb, scope: QuizScope, rand: () => number =
     correctIndex: schema.quizItems.correctIndex,
     answerText: schema.quizItems.answerText,
     explanation: schema.quizItems.explanation,
-    sourceIds: schema.quizItems.sourceIds,
   };
   const live = ne(schema.quizItems.status, 'deleted');
   if (scope.kind === 'session') {

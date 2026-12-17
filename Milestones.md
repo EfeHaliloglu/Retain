@@ -372,7 +372,7 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Amaç:** Should ve Could maddeleri. Sıra değere göredir; vakit daralırsa listenin sonundan kesilir.
 
-- [x] 7.1 **Kaynağı dinle (S2):** kartta, test açıklamasında ve özet bölümlerinde; ilk kaynak segmentinin 2 saniye öncesinden 15 saniye; telefondaki dosyalar ve `offset_ms`; internetsiz. **M**
+- [ ] 7.1 **Kaynağı dinle (S2):** kartta, test açıklamasında ve özet bölümlerinde; ilk kaynak segmentinin 2 saniye öncesinden 15 saniye; telefondaki dosyalar ve `offset_ms`; internetsiz. **M**
 - [x] 7.2 **Kart düzenleme ve yeniden yazma (S3):** uzun basınca Düzenle, Sil, "Yeniden yaz: daha basit / daha zor"; `outbox` ve `base_version`; `409`'da iki sürümü gösterip seçtirme; `needs_review` kartlarda "Kontrol et". **L**
 - [ ] 7.3 **Canlı mod (S1):** kayıt sırasında segment başına `transcribe` + `micro_extract` (hızlı model); taslak kartlar aktif kayıt ekranında zemine düşer; `consolidate` taslakları tutar, birleştirir ya da atar. **L**
 - [ ] 7.4 **Derse sor (S11):** `POST /v1/ask`, `ask.v1.md`, atıf doğrulaması (bağlamda olmayan kimlik silinir); oturumda "Sor" sekmesi, ders sayfasında ders kapsamı; `ask_history`; atıflar Kaynağı dinle'ye bağlı. **L**
@@ -381,11 +381,11 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 - [x] 7.7 **Ders sözlüğü (S9):** dersin kavramları özet/kart prompt'larına bağlam ve Gemini Transcribe'a `custom_vocabulary` olarak gider; Whisper `prompt`'una **verilmez** (ADR-002). **S**
 - [x] 7.8 Arama: `expo-sqlite`'ta FTS5 açıksa kartlar, tanımlar ve döküm üzerinde tam metin arama; değilse `LIKE` (karar ADR olarak). **M**
 - [x] 7.9 Dışa aktarma: Anki TSV (cloze biçimi dahil) ve Markdown; paylaşım menüsü. **M**
-- [x] 7.10 LaTeX gösterimi: yerel paketlenmiş KaTeX, WebView yalnızca formül varsa yüklenir. **M**
+- [ ] 7.10 LaTeX gösterimi: yerel paketlenmiş KaTeX, WebView yalnızca formül varsa yüklenir. **M**
 - [x] 7.11 Maliyet ekranı (S7): bu ay, oturum başına, bütçeye kalan; bütçe aşımında uygulamada açık uyarı. **S**
-- [x] 7.12 Hafıza haritası (Could): dersin kartları retrievability opaklığıyla noktalar; bir bölgeye dokununca o kartlarla kısa tekrar; `dataviz` ilkeleri. **L**
+- [ ] 7.12 Hafıza haritası (Could): dersin kartları retrievability opaklığıyla noktalar; bir bölgeye dokununca o kartlarla kısa tekrar; `dataviz` ilkeleri. **L**
 - [ ] 7.13 *(Yalnızca Plan B ile)* Kayıt bildiriminde "İşaret koy" eylemi. **M**
-  - Durum (2026-12-16): 7.1, 7.2, 7.6, 7.7, 7.8 (ADR-004, FTS5), 7.9, 7.10, 7.11, 7.12 bitti (7.9'un Anki'ye aktarma denemesi ve ekranların emülatörde denenmesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md). 7.3 ve 7.13 kayıt motorunu (Faz 5.1 / ADR-001) bekliyor.
+  - Durum (2026-12-16): 7.2, 7.6, 7.7, 7.8 (ADR-004, FTS5), 7.9, 7.11 bitti (7.9'un Anki'ye aktarma denemesi ve ekranların emülatörde denenmesi açık). 7.4 ve 7.5 kodu bitti, `ask-and-exam` e2e akışı düzeltildi ama emülatör açılmadığı için koşmadı (docs/PROGRESS.md).
   - Not (7.5): karma sınav yapay zekâsız, telefonda mevcut doğrulanmış sorulardan; `POST /v1/courses/{id}/exam` yazılmadı.
 
 **Kabul kriterleri**
@@ -401,15 +401,15 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Amaç:** Uygulamanın "bir araç" değil "özenle yapılmış bir şey" gibi hissettirmesi ve herkes için kullanılabilir olması.
 
-- [x] 8.1 **Yoğuşma** (README §7.6): bulutların koyulaşması, en fazla 24 damla, levhaya dönüşme, toplam ≤ 2,2 s, dokununca atlama, oturum başına bir kez. **L**
-- [x] 8.2 Dokunsal geri bildirimin bütün olaylara bağlanması; azaltılmış hareket modunun her animasyonda doğrulanması. **S**
-- [x] 8.3 TalkBack geçişi: bütün ikon düğmelerinde etiket, kart yüzü durumunun okunması, her hareketin düğme karşılığı. **M**
+- [ ] 8.1 **Yoğuşma** (README §7.6): bulutların koyulaşması, en fazla 24 damla, levhaya dönüşme, toplam ≤ 2,2 s, dokununca atlama, oturum başına bir kez. **L**
+- [ ] 8.2 Dokunsal geri bildirimin bütün olaylara bağlanması; azaltılmış hareket modunun her animasyonda doğrulanması. **S**
+- [ ] 8.3 TalkBack geçişi: bütün ikon düğmelerinde etiket, kart yüzü durumunun okunması, her hareketin düğme karşılığı. **M**
 - [ ] 8.4 Font ölçekleme (%200) ile bütün ekranların kontrolü. **M**
 - [ ] 8.4b README §6.9 test matrisinin tamamını koş (emülatörler + S24; isteğe bağlı Firebase Test Lab Robo testi); sonuçlar `docs/DEVICE_TESTS.md`'de. **M**
 - [ ] 8.5 Performans profili: soğuk açılış, ufuk geçişi, uzun listeler (`FlashList`), çalışma ekranı. Bütçe izin verirse gökte gürültü shader'ı (en fazla 2 oktav, yarım çözünürlük); izin vermiyorsa gradyan kalır. **M**
-- [x] 8.6 Uygulama simgesi ve açılış ekranı (`scripts/make-icons.mjs`, adaptive icon katmanları); açılıştan Kayıt ekranına tek hareketle geçiş. **M**
-- [x] 8.7 Metin incelemesi: bütün düğme, boş durum ve hata metinleri README §7.9'a göre. **S**
-- [x] 8.8 Tasarım incelemesi: README §7.10 yasak listesinin madde madde kontrolü; bütün ekranların ekran görüntüleriyle `docs/design-review.md`. **M**
+- [ ] 8.6 Uygulama simgesi ve açılış ekranı (`scripts/make-icons.mjs`, adaptive icon katmanları); açılıştan Kayıt ekranına tek hareketle geçiş. **M**
+- [ ] 8.7 Metin incelemesi: bütün düğme, boş durum ve hata metinleri README §7.9'a göre. **S**
+- [ ] 8.8 Tasarım incelemesi: README §7.10 yasak listesinin madde madde kontrolü; bütün ekranların ekran görüntüleriyle `docs/design-review.md`. **M**
 
 **Kabul kriterleri**
 - [ ] Yasak listesindeki her madde kontrol edildi, ihlal yok.
@@ -425,12 +425,12 @@ Faz 3, Faz 1 ve 2'ye bağlı değildir; tek bir ajan çalıştığı için yine 
 
 **Durdur ve sor:** Sunucunun yeri (evdeki bilgisayar + Tailscale önerilir, ya da VPS).
 
-- [x] 9.1 İmzalama: yerel config plugin `plugins/withReleaseSigning.js` (anahtar bilgileri `RETAIN_KEYSTORE_*` ortam değişkenlerinden) veya EAS imzalama. Varsayılan APK evrensel (bütün mimariler); isteğe bağlı ikinci profil yalnızca `arm64-v8a`. **M**
-- [x] 9.2 Sürüm numaralandırma (`version`, `versionCode`) ve kısa bir `CHANGELOG.md`. **S**
-- [x] 9.3 **Tekrar geçmişi yedeği (S12):** `GET/PUT /v1/backup/review-state`; telefonda günlük otomatik yedek ve Ayarlar'da "Şimdi yedekle" / "Geri yükle"; geri yüklemede şema sürümü kontrolü. **M**
-- [x] 9.4 Sunucu yedeği: `python -m app.cli backup` (`pg_dump` + depolama dizini) ve `cleanup` (ses saklama süresi); Windows Görev Zamanlayıcı ve cron örnekleri. **S**
+- [ ] 9.1 İmzalama: yerel config plugin `plugins/withReleaseSigning.js` (anahtar bilgileri `RETAIN_KEYSTORE_*` ortam değişkenlerinden) veya EAS imzalama. Varsayılan APK evrensel (bütün mimariler); isteğe bağlı ikinci profil yalnızca `arm64-v8a`. **M**
+- [ ] 9.2 Sürüm numaralandırma (`version`, `versionCode`) ve kısa bir `CHANGELOG.md`. **S**
+- [ ] 9.3 **Tekrar geçmişi yedeği (S12):** `GET/PUT /v1/backup/review-state`; telefonda günlük otomatik yedek ve Ayarlar'da "Şimdi yedekle" / "Geri yükle"; geri yüklemede şema sürümü kontrolü. **M**
+- [ ] 9.4 Sunucu yedeği: `python -m app.cli backup` (`pg_dump` + depolama dizini) ve `cleanup` (ses saklama süresi); Windows Görev Zamanlayıcı ve cron örnekleri. **S**
 - [x] 9.5 Seçilen sunucu yolunun kurulumu (Tailscale `serve` ile HTTPS veya VPS + Caddy); diğer yollar rehberde kısa not. **M**
-- [x] 9.6 `docs/USER_GUIDE.md`: Türkçe, adım adım: sunucu kurulumu, API anahtarları, eşleştirme, APK kurulumu, pil ayarı, keystore yedeği, güncelleme, yedekten geri yükleme. **M**
+- [ ] 9.6 `docs/USER_GUIDE.md`: Türkçe, adım adım: sunucu kurulumu, API anahtarları, eşleştirme, APK kurulumu, pil ayarı, keystore yedeği, güncelleme, yedekten geri yükleme. **M**
 - [ ] 9.7 **Durdur ve sor:** Kullanıcı yalnızca rehberi izleyerek kurulumu baştan yapsın; takıldığı her yer rehbere işlensin. **S**
 
 **Kabul kriterleri**

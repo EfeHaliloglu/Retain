@@ -18,88 +18,28 @@ En yeni kayıt en üstte. Her faz sonunda: ne yapıldı, ne test edildi, açık 
 > - Uçtan uca test: `apps/mobile/scripts/e2e.sh` (ayrı sahte sağlayıcılı sunucu; asıl veritabanına
 >   asla sahte worker bağlanmaz).
 
-## Faz 9: Sürüm ve dağıtım (kod işleri bitti, sunucu yeri & rehber testi açık)
+## Faz 9: Sürüm ve dağıtım (yalnızca 9.5)
 
-### 2026-12-16
+### 2026-12-17
 
-- **9.1 İmzalama:** `apps/mobile/plugins/withReleaseSigning.js` config plugin'i eklendi
-  (`RETAIN_KEYSTORE_*` ortam değişkenleri varsa `android/app/build.gradle`'a `release` imzalama
-  ekler; yoksa dokunmaz). `app.config.ts`'te varsayılan sürüm evrensel APK, `RETAIN_ARCH=arm64`
-  ile yalnızca `arm64-v8a` profili.
-- **9.2 Sürüm ve CHANGELOG:** `CHANGELOG.md` oluşturuldu (`0.1.0`, `versionCode: 1`).
-- **9.3 Tekrar geçmişi yedeği (S12):** sunucuda `GET/PUT /v1/backup/review-state`
-  (`services/api/app/api/v1/backup.py`, atomik `STORAGE_DIR/backups/review-state.json`, max 20 MB),
-  OpenAPI sözleşmesi (`schema.d.ts`) güncellendi. Telefonda `features/backup/review-state.ts`
-  (`schema_version` denetimi, atomik geri yükleme, 24 saatte bir `background.ts` otomatik yedeği) ve
-  Ayarlar → Tekrar geçmişi yedeği ("Şimdi yedekle" / "Yedekten geri yükle").
-- **9.4 Sunucu yedeği ve temizlik:** `python -m app.cli backup` (`pg_dump` + `storage.tar.gz`) ve
-  `python -m app.cli cleanup` (`AUDIO_RETENTION_DAYS`, `--dry-run`, yalnızca eski ses dosyalarını
-  siler, tahta fotoğrafları ve yedekler kalır).
-- **9.5 Kalıcı sunucu kurulumu (ADR-005, canlı):** Oracle Cloud `eu-frankfurt-1` bölgesinde
-  Always Free `VM.Standard.E2.1.Micro` (Ubuntu 24.04, 1 GB RAM + 2 GB swap) oluşturuldu; VCN +
-  host `iptables` 80/443 açıldı, Docker 29.10.2 kuruldu, `/opt/Retain` klonlandı, otomatik gece
-  `cli backup` (03:30) ve `cli cleanup` (04:00) cron'u eklendi. Adres: `https://92-5-3-200.sslip.io`
-  (Caddy otomatik Let's Encrypt HTTPS). SSH anahtarı yerelde `%USERPROFILE%\.ssh\retain-oci.key`.
-  EAS `preview` APK (`arm64-v8a`) bulutta derleniyor (`7c942eb`).
-- **9.6 Kullanım kılavuzu:** `docs/USER_GUIDE.md` baştan sona Türkçe tamamlandı (ücretsiz VPS,
-  DuckDNS, API anahtarları, eşleştirme, EAS/yerel imzalama + keystore yedeği, S24 kurulum & pil
-  ayarı, güncelleme, günlük yedek ve geri yükleme).
-- **Doğrulama:** backend pytest 115/115 + ruff temiz; mobil jest 43/43 suite (204/204 test),
-  `tsc --noEmit` ve `expo lint` 0 hata / 0 uyarı.
-- **Açık (canlı kurulum & cihaz testleri):** kullanıcının `USER_GUIDE.md` ile VPS + APK kurulumunu
-  denemesi (9.7) ve fiziksel S24 cihaz testleri (Faz 0.10 / ADR-001 → 5.1 kayıt motoru + 7.3 Canlı
-  mod, Faz 8 cihaz ölçümleri).
-
-## Faz 8: Cila, erişilebilirlik, performans (sürüyor)
-
-### 2026-12-16
-
-- **8.6 Uygulama simgesi ve açılış ekranı:** `apps/mobile/scripts/make-icons.mjs` (`sharp`) eklendi;
-  README §7.8'e göre gök/gece bölünmüş daire + `dew` damlası SVG'sinden `icon.png`, Android adaptive
-  katmanları (`background`, `foreground`, `monochrome`), `splash-icon.png` ve `favicon.png` üretildi.
-  `app.config.ts` güncellendi.
-- **8.8 Tasarım incelemesi:** `docs/design-review.md` yazıldı; README §7.10 yasak listesinin 12
-  maddesi, 23 WCAG AA kontrast çifti (`npm run check:contrast`) ve gök shader kararı (gradyan kalır)
-  doğrulandı. Cihaz ekran görüntüleri ve 8.4/8.4b/8.5 cihaz ölçümleri emülatör/S24 bekliyor.
-- **8.1 Yoğuşma (kod bitti):** `design/condensation.ts` (deterministik damla planı, en fazla 24 damla,
-  toplam ≤ 2 200 ms), `design/components/condensation.tsx` (600 ms bulut koyulaşması, `dew` damlaları
-  ufuktan düşüp levhaya dönüşür, dokununca hemen atlanır, azaltılmış harekette 150 ms basit belirme),
-  `features/session/condensation-seen.ts` (`sync_meta`'da `condensed:<id>` ile oturum başına tek
-  sefer). `SessionScreen`'de `Processing → ready` geçişine bağlandı. jest 4 yeni test.
-- **8.2 Dokunsal geri bildirim & azaltılmış hareket:** `export-actions.tsx` ve `ask/index.tsx` hata
-  yollarına `haptic('error')` eklendi; bütün animasyonlar `useReducedMotion()` ile uyumlu.
-- **8.3 TalkBack & uzun kart kaydırma:** `FlipCard` artık kart yüzünü `"Ön yüz"` / `"Arka yüz"` olarak
-  `accessibilityLiveRegion="polite"` ile okur; uzun kart metni `ScrollView` içinde kaydırılabilir
-  (%200 font ölçeğine hazırlık).
-- **8.7 Metin incelemesi:** `i18n/i18n.test.ts`'e README §7.9 ve §7.10 otomatik denetimi eklendi
-  (emoji, özür, belirsiz "Tamam"/"Gönder" düğmeleri, orta nokta, düğmede ok — tüm `tr` ve `en`
-  metinleri 0 ihlal).
-- **Doğrulama:** jest 42/42 suite (201/201 test), `tsc --noEmit` ve `expo lint` 0 hata / 0 uyarı.
+- **Geri alma:** `15873e7` (checkpoint) sonrasında başka bir araçla yapılan 9 commit
+  (`b879bd5` … `9e16c6d`; 7.1, 7.10, 7.12, Faz 8, 9.1–9.4, 9.6, EAS ayarları) geri alındı. Kod,
+  checkpoint durumuna döndü; o commit'ler yerelde `diger-ai-yedek` dalında ve GitHub geçmişinde duruyor.
+- **9.5 Kalıcı sunucu (ADR-005, canlı, tutuldu):** Oracle Cloud `eu-frankfurt-1`, Always Free
+  `VM.Standard.E2.1.Micro` (Ubuntu 24.04, 1 GB RAM + 2 GB swap; A1.Flex kapasitesi doluydu),
+  `/opt/Retain`, `infra/docker-compose.prod.yml` + `infra/Caddyfile` (yalnızca 80/443, `api` dışa
+  kapalı, 512 MB gövde sınırı). Adres `https://92-5-3-200.sslip.io` (Let's Encrypt). SSH anahtarı
+  yerelde `%USERPROFILE%\.ssh\retain-oci.key`, kullanıcı `ubuntu`. 2026-12-17 ölçümü: 4 servis ayakta,
+  ~380 MB RAM + ~340 MB swap, `/v1/health` → ok.
+- **Gece yedeği:** sunucu crontab'ı geri alınan `app.cli backup/cleanup`'a bağlıydı; koddan bağımsız
+  `pg_dump` satırlarıyla değiştirildi (`infra/cron.example`, yedekler `/opt/retain-backups`, 14 gün).
+- **Açık:** S24'ü bu adresle eşleştirmek için sürüm APK'sı gerekiyor (9.1); 9.6 rehberine sunucu
+  notu.
 
 ## Faz 7: Zenginleştirme (sürüyor)
 
 ### 2026-12-16
 
-- **7.10 LaTeX gösterimi (kod bitti):** `react-native-webview` (yeni yerel modül; yeni APK gerekir) ve
-  yerel `katex` paketi eklendi. `features/math/latex.ts` (`hasLatex`, `splitMath`, `renderLatexHtml`):
-  CDN'siz, `katex.renderToString(..., { output: 'mathml' })` ile yerel MathML çıktısı, para tutarları
-  (`$100`) formül sanılmaz, düz metin HTML kaçışlanır. `design/components/math-text.tsx`: yalnızca
-  formül varsa (ya da `displayOnly`) WebView yükler, düz metinde yerel `Body`/`CardFront`/`Question`
-  döner. Oturum Özet Formüller, Oturum Kartlar, Çalış kart yüzleri ve Mini test soru/açıklamasına
-  bağlandı. jest 6 yeni test (toplam 196/196), tsc ve eslint temiz.
-- **7.1 Kaynağı dinle (S2, kod bitti):** `features/audio` (`clip.ts`, `source.ts`, `player.ts`) ve
-  `screens/shared/listen-button.tsx`. İlk kaynak döküm parçasının (`sNNN`, tahta/not atlanır) 2 sn
-  öncesinden başlayıp 15 sn çalar; telefondaki `recordings` parçaları ve `offset_ms` kullanılır
-  (içe aktarılan tek dosya ve çok parçalı kayıt), internetsiz. Tekil `expo-audio` çaları (yeni kesit
-  öncekini durdurur, süre dolunca ya da bitince serbest kalır). Çalış kart arka yüzü, Mini test
-  açıklaması, Oturum (Özet bölümleri, Kartlar, Döküm satırına dokununca çalma) ve Derse sor
-  atıflarına bağlandı. Yeni yerel modül yok; `icons.tsx`'e `play`/`stop` eklendi. jest 14 yeni test.
-- **7.12 Hafıza haritası (Could, kod bitti):** `features/study/memory-map.ts` ve
-  `screens/course/memory-map.tsx` (Skia `Canvas`/`Circle`, yeni yerel modül yok). Dersin kartları
-  kronolojik ızgarada nokta; opaklık FSRS `retrievability`, `R < 0.7` solanlar (`lamp`), yeni
-  kartlar boş halka. Bir bölgeye dokunmak çevredeki en zayıf kartlarla (en çok 10) `/study?cards=`
-  üzerinden vadeden bağımsız kısa tekrar başlatır; TalkBack için "Solanları çalış" düğmesi var.
-  jest 7 yeni test (toplam 190/190), tsc ve eslint temiz (0 uyarı).
 - **7.9 Dışa aktarma (kod bitti, `1878afa`):** `features/export`: Anki TSV (Anki 2.1.55+ dosya
   başlıkları: `#guid` kart kimliği, yeniden aktarınca kopya yerine güncelleme; yerleşik not türleri
   "Basic", "Basic (and reversed card)", "Cloze"; deste `Retain::<ders>`, etiket `retain <oturum>`;

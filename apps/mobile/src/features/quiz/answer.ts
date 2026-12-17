@@ -17,7 +17,6 @@ export type QuizItem = {
   correctIndex: number | null;
   answerText: string | null;
   explanation: string;
-  sourceIds?: string[];
 };
 
 export function normalizeAnswer(text: string): string {

@@ -1,15 +1,13 @@
-# Retain otomatik yedekleme ve eski ses temizliği örnekleri (Faz 9.4)
+# Retain sunucusu gece veritabanı yedeği (Faz 9.5, ADR-005).
+# Uygulama koduna bağlı değildir: doğrudan `db` kapsayıcısındaki pg_dump kullanılır.
+# 9.4 (`python -m app.cli backup/cleanup`) yazılınca bu örnek ona göre güncellenecek.
 #
-# --- Linux / Ubuntu VPS (crontab -e) ---
-# Her gece 03:30'da veritabanı + depolama yedeği al, 04:00'te eski ses dosyalarını temizle:
+# --- Linux VPS (crontab -e, kullanıcı docker grubunda ya da root crontab) ---
+# Her gece 03:30'da sıkıştırılmış döküm al, 14 günden eski dökümleri sil:
 #
-# 30 3 * * * cd /opt/Retain && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T api python -m app.cli backup --out /data/storage/backups/nightly-$(date +\%Y\%m\%d) >> /var/log/retain-backup.log 2>&1
-# 0 4 * * * cd /opt/Retain && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T api python -m app.cli cleanup >> /var/log/retain-cleanup.log 2>&1
+# 30 3 * * * mkdir -p /opt/retain-backups && cd /opt/Retain && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T db pg_dump -U retain -Fc retain > /opt/retain-backups/retain-$(date +\%Y\%m\%d).dump 2>> /opt/retain-backups/backup.log
+# 45 3 * * * find /opt/retain-backups -name 'retain-*.dump' -mtime +14 -delete
 #
-# --- Windows Görev Zamanlayıcı (PowerShell) ---
-# Günlük yedek:
-#   Program:   docker
-#   Argüman:   compose -f E:\Retain\infra\docker-compose.yml exec -T api python -m app.cli backup --out /data/storage/backups/nightly
-# Günlük eski ses temizliği:
-#   Program:   docker
-#   Argüman:   compose -f E:\Retain\infra\docker-compose.yml exec -T api python -m app.cli cleanup
+# Geri yükleme:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T db \
+#     pg_restore -U retain -d retain --clean --if-exists < /opt/retain-backups/retain-YYYYMMDD.dump

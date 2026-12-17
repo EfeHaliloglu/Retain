@@ -22,7 +22,6 @@ import {
   type Grade,
 } from './fsrs';
 import { buildQueue, studyDay, type Entry } from './queue';
-import type { MemoryCard } from './memory-map';
 
 export type StudyCard = {
   id: string;
@@ -32,29 +31,22 @@ export type StudyCard = {
   back: string;
   extra: string | null;
   origin: string;
-  sourceIds: string[];
   sessionTitle: string | null;
   courseTitle: string | null;
   /** Kartın saat göğü: oturumun kayıt zamanı. */
   at: Date;
 };
 
-/** Deste kapsamı: bütün dersler, bir ders, bir oturum ya da seçili kartlar (Hafıza haritası). */
-export type Scope =
-  | { kind: 'all' }
-  | { kind: 'course'; id: string }
-  | { kind: 'session'; id: string }
-  | { kind: 'cards'; ids: readonly string[] };
+/** Deste kapsamı: bütün dersler, bir ders ya da bir oturum. */
+export type Scope = { kind: 'all' } | { kind: 'course'; id: string } | { kind: 'session'; id: string };
 
 const STUDYABLE = ['active', 'needs_review'];
 
 async function loadCards(db: AnyDb, scope: Scope) {
-  if (scope.kind === 'cards' && scope.ids.length === 0) return [];
   const at = sql<number>`coalesce(${schema.sessions.recordedAt}, ${schema.sessions.createdAt})`;
   const where = [inArray(schema.cards.status, STUDYABLE)];
   if (scope.kind === 'course') where.push(eq(schema.sessions.courseId, scope.id));
   if (scope.kind === 'session') where.push(eq(schema.cards.sessionId, scope.id));
-  if (scope.kind === 'cards') where.push(inArray(schema.cards.id, [...scope.ids]));
   return db
     .select({
       id: schema.cards.id,
@@ -64,7 +56,6 @@ async function loadCards(db: AnyDb, scope: Scope) {
       back: schema.cards.back,
       extra: schema.cards.extra,
       origin: schema.cards.origin,
-      sourceIds: schema.cards.sourceIds,
       status: schema.cards.status,
       sessionTitle: schema.sessions.title,
       courseTitle: schema.courses.title,
@@ -91,33 +82,7 @@ export async function loadDeck(
   now: Date,
   opts: { newLimit: number; scope?: Scope },
 ): Promise<{ entries: Entry[]; cards: Map<string, StudyCard> }> {
-  const scope = opts.scope ?? { kind: 'all' };
-  const rows = await loadCards(db, scope);
-  const cards = new Map<string, StudyCard>(
-    rows.map((r) => [
-      r.id,
-      {
-        id: r.id,
-        sessionId: r.sessionId,
-        type: r.type,
-        front: r.front,
-        back: r.back,
-        extra: r.extra,
-        origin: r.origin,
-        sourceIds: r.sourceIds,
-        sessionTitle: r.sessionTitle,
-        courseTitle: r.courseTitle,
-        at: new Date(Number(r.at)),
-      },
-    ]),
-  );
-  if (scope.kind === 'cards') {
-    // Hafıza haritası kısa tekrarı: seçili kartlar vadeden bağımsız, verilen zayıflık sırasıyla gelir.
-    const entries: Entry[] = scope.ids
-      .filter((id) => cards.has(id))
-      .map((cardId) => ({ cardId, kind: 'review' as const, due: now }));
-    return { entries, cards };
-  }
+  const rows = await loadCards(db, opts.scope ?? { kind: 'all' });
   const states = await db
     .select({
       cardId: schema.cardState.cardId,
@@ -133,6 +98,23 @@ export async function loadDeck(
     newLimit: opts.newLimit,
     newSeenToday: await newSeenToday(db, now),
   });
+  const cards = new Map<string, StudyCard>(
+    rows.map((r) => [
+      r.id,
+      {
+        id: r.id,
+        sessionId: r.sessionId,
+        type: r.type,
+        front: r.front,
+        back: r.back,
+        extra: r.extra,
+        origin: r.origin,
+        sessionTitle: r.sessionTitle,
+        courseTitle: r.courseTitle,
+        at: new Date(Number(r.at)),
+      },
+    ]),
+  );
   return { entries, cards };
 }
 
@@ -234,31 +216,6 @@ export async function courseStats(db: AnyDb, courseId: string, now: Date, newLim
     learned: states.filter((st) => st.state === State.Review).length,
     recall: recalls.length ? recalls.reduce((a, b) => a + b, 0) / recalls.length : null,
   };
-}
-
-/** Hafıza haritası (Faz 7.12): dersin aktif kartları ve bugünkü FSRS hatırlanma olasılıkları. */
-export async function loadCourseMemoryMap(
-  db: AnyDb,
-  courseId: string,
-  now: Date,
-  retention: number,
-): Promise<MemoryCard[]> {
-  const rows = await loadCards(db, { kind: 'course', id: courseId });
-  if (!rows.length) return [];
-  const ids = new Set(rows.map((r) => r.id));
-  const states = await db.select().from(schema.cardState).where(isNull(schema.cardState.deletedAt));
-  const byCard = new Map(states.filter((st) => ids.has(st.cardId)).map((st) => [st.cardId, st]));
-  const s = getScheduler(retention);
-  return rows.map((r) => {
-    const st = byCard.get(r.id);
-    const rec = st && st.state !== State.New ? retrievability(s, reviveCard(st.fsrs), now) : null;
-    return {
-      id: r.id,
-      sessionId: r.sessionId,
-      sessionAt: Number(r.at),
-      retrievability: rec,
-    };
-  });
 }
 
 /** Hatırlatma planı için: çalışılmış kartların vadeleri, hiç görülmemiş kart ve bugün kalan yeni kart hakkı. */

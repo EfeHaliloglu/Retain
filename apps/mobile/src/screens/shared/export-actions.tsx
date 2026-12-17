@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { haptic } from '@/design/haptics';
 import { Caption, UI } from '@/design/text';
 import { space, touch } from '@/design/tokens';
 import type { ExportScope } from '@/features/export/load';
@@ -29,7 +28,6 @@ export function ExportActions({ scope, name, note = true }: { scope: ExportScope
       if (r === 'unavailable') setMessage(t.unavailable);
     } catch (e) {
       log.warn(e);
-      haptic('error');
       setMessage(t.failed);
     } finally {
       setBusy(null);

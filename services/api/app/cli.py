@@ -11,23 +11,19 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
-import subprocess
 import sys
-import tarfile
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import segno
 from sqlalchemy import select
 
 from app import db as dbmod
-from app import storage
 from app.auth import hash_token
 from app.config import get_settings
 from app.ids import new_token, uuid7
-from app.models import Device, StudySession
+from app.models import Device
 
 
 def _out(text: str) -> None:
@@ -118,93 +114,6 @@ def cmd_budget(args: argparse.Namespace) -> int:
     return 0
 
 
-def _pg_dump_url(database_url: str) -> str:
-    return database_url.replace("postgresql+psycopg://", "postgresql://", 1)
-
-
-def cmd_backup(args: argparse.Namespace) -> int:
-    """Veritabanı (`pg_dump`) ve depolama dizinini (`storage.tar.gz`) yedekler (Faz 9.4)."""
-    settings = get_settings()
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    dest = Path(args.out) if args.out else Path(f"retain-backup-{stamp}")
-    dest.mkdir(parents=True, exist_ok=True)
-
-    if not args.skip_db:
-        pg_dump = shutil.which("pg_dump")
-        if pg_dump is None:
-            _out("Uyarı: `pg_dump` bulunamadı; veritabanı yedeği atlandı (--skip-db ile susturulabilir).")
-        else:
-            sql_file = dest / "db.sql"
-            res = subprocess.run(  # noqa: S603
-                [
-                    pg_dump,
-                    "--no-owner",
-                    "--no-privileges",
-                    "-f",
-                    str(sql_file),
-                    _pg_dump_url(settings.database_url),
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            if res.returncode != 0:
-                _out(f"pg_dump başarısız: {res.stderr.strip()}")
-                return 1
-            _out(f"Veritabanı yedeği: {sql_file.resolve()} ({sql_file.stat().st_size} bayt)")
-
-    store = storage.root()
-    archive = dest / "storage.tar.gz"
-    if store.exists():
-        with tarfile.open(archive, "w:gz") as tar:
-            tar.add(store, arcname="storage")
-        _out(f"Depolama yedeği: {archive.resolve()} ({archive.stat().st_size} bayt)")
-    else:
-        _out(f"Depolama dizini yok ({store}); arşiv oluşturulmadı.")
-    return 0
-
-
-def cleanup_old_audio(days: int, dry_run: bool = False, now: datetime | None = None) -> tuple[int, int]:
-    """Saklama süresini doldurmuş hazır oturumların ses dosyalarını siler (tahta ve yedekler kalır)."""
-    cutoff = (now or datetime.now(UTC)) - timedelta(days=days)
-    audio_exts = {f".{ext}" for ext in storage.AUDIO_TYPES.values()}
-    removed_files = 0
-    freed_bytes = 0
-    with dbmod.session_factory()() as db:
-        rows = db.scalars(
-            select(StudySession).where(
-                StudySession.status.in_(("ready", "partial")),
-                StudySession.updated_at < cutoff,
-            )
-        ).all()
-        for sess in rows:
-            sdir = storage.session_dir(sess.id)
-            if not sdir.is_dir():
-                continue
-            for p in sdir.rglob("*"):
-                if not p.is_file() or p.suffix.lower() not in audio_exts:
-                    continue
-                size = p.stat().st_size
-                if not dry_run:
-                    p.unlink(missing_ok=True)
-                removed_files += 1
-                freed_bytes += size
-    return removed_files, freed_bytes
-
-
-def cmd_cleanup(args: argparse.Namespace) -> int:
-    """Eski ses kayıtlarını `AUDIO_RETENTION_DAYS` kuralına göre temizler (Faz 9.4)."""
-    settings = get_settings()
-    days = args.days if args.days is not None else settings.audio_retention_days
-    if days <= 0:
-        _out("AUDIO_RETENTION_DAYS <= 0; otomatik temizlik kapalı.")
-        return 0
-    files, freed = cleanup_old_audio(days=days, dry_run=args.dry_run)
-    prefix = "[deneme] " if args.dry_run else ""
-    _out(f"{prefix}{files} ses dosyası temizlendi ({freed} bayt, > {days} gün).")
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     # Windows konsolu ve yönlendirilmiş çıktı cp1254 olabilir; QR blok karakterleri ve Türkçe
     # harfler için UTF-8'e geç.
@@ -227,14 +136,6 @@ def main(argv: list[str] | None = None) -> int:
     bd = sub.add_parser("budget", help="bu ayın tahmini maliyeti ve bütçe durumu")
     bd.add_argument("--month", help="YYYY-MM (varsayılan bu ay)")
     bd.set_defaults(fn=cmd_budget)
-    bk = sub.add_parser("backup", help="veritabanı ve depolama dizinini yedekle")
-    bk.add_argument("--out", help="yedek klasörü (varsayılan retain-backup-YYYYMMDD-HHMMSS)")
-    bk.add_argument("--skip-db", action="store_true", help="pg_dump adımını atla")
-    bk.set_defaults(fn=cmd_backup)
-    cl = sub.add_parser("cleanup", help="saklama süresi dolan eski ses dosyalarını temizle")
-    cl.add_argument("--days", type=int, help="gün sınırı (varsayılan AUDIO_RETENTION_DAYS)")
-    cl.add_argument("--dry-run", action="store_true", help="silmeden yalnızca raporla")
-    cl.set_defaults(fn=cmd_cleanup)
     args = p.parse_args(argv)
     return int(args.fn(args))
 

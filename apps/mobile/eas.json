@@ -11,11 +11,6 @@
     },
     "preview": {
       "distribution": "internal",
-      "env": {
-        "RETAIN_ARCH": "arm64",
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2",
-        "GRADLE_OPTS": "-Xmx2048m -XX:MaxMetaspaceSize=512m -Dorg.gradle.workers.max=2"
-      },
       "android": { "buildType": "apk" }
     },
     "production": {

@@ -4,7 +4,7 @@
  * döner. Azaltılmış harekette çevirme kısa çapraz geçiş, kaydırma yine çalışır (düğmeler de var).
  */
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
@@ -15,18 +15,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { MathText, Slab } from '@/design/components';
+import { Slab } from '@/design/components';
 import { haptic } from '@/design/haptics';
 import { duration, motion, useReducedMotion } from '@/design/motion';
-import { Caption, CardFront } from '@/design/text';
+import { Body, Caption, CardFront } from '@/design/text';
 import { skyForDate, space } from '@/design/tokens';
-import { hasLatex } from '@/features/math/latex';
 import { cardFaces, plain, type Span } from '@/features/study/faces';
 import type { Grade } from '@/features/study/fsrs';
 import type { StudyCard } from '@/features/study/store';
 import { gradeForSwipe } from '@/features/study/swipe';
 import { strings } from '@/i18n';
-import { ListenButton } from '@/screens/shared/listen-button';
 
 const t = strings.study;
 
@@ -97,9 +95,8 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
       <Animated.View style={[styles.wrap, drag]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${flipped ? t.backFace : t.frontFace}: ${flipped ? plain(faces.back) : plain(faces.front)}`}
+          accessibilityLabel={flipped ? plain(faces.back) : plain(faces.front)}
           accessibilityHint={flipped ? t.gradeHint : t.flipHint}
-          accessibilityLiveRegion="polite"
           disabled={flipped}
           onPress={() => {
             haptic('cardFlip');
@@ -107,22 +104,15 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
           }}
           style={styles.press}
         >
-          <Animated.View style={[styles.face, front]} pointerEvents={flipped ? 'none' : 'auto'}>
+          <Animated.View style={[styles.face, front]}>
             <Face card={card} where={where}>
               <Spans spans={faces.front} />
             </Face>
           </Animated.View>
-          <Animated.View style={[styles.face, back]} pointerEvents={flipped ? 'auto' : 'none'}>
+          <Animated.View style={[styles.face, back]} pointerEvents="none">
             <Face card={card} where={where}>
               <Spans spans={faces.back} />
-              {card.extra ? <MathText text={card.extra} tone="muted" align="center" /> : null}
-              {card.sourceIds.length > 0 && (
-                <ListenButton
-                  clipKey={`study:${card.id}`}
-                  sessionId={card.sessionId}
-                  target={{ sourceIds: card.sourceIds }}
-                />
-              )}
+              {card.extra ? <Body tone="muted">{card.extra}</Body> : null}
             </Face>
           </Animated.View>
         </Pressable>
@@ -131,12 +121,8 @@ export function FlipCard({ card, flipped, onFlip, onGrade }: Props) {
   );
 }
 
-/** Boşluk ve cevap parçaları `dew` renginde; formül varsa yerel KaTeX ile çizilir. */
+/** Boşluk ve cevap parçaları `dew` renginde. */
 function Spans({ spans }: { spans: Span[] }) {
-  const full = spans.map((s) => s.text).join('');
-  if (hasLatex(full)) {
-    return <MathText text={full} variant="card" align="center" />;
-  }
   return (
     <CardFront>
       {spans.map((s, i) =>
@@ -155,9 +141,7 @@ function Spans({ spans }: { spans: Span[] }) {
 function Face({ card, where, children }: { card: StudyCard; where: string; children: ReactNode }) {
   return (
     <Slab sky={skyForDate(card.at)} fill style={styles.slab}>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {children}
-      </ScrollView>
+      <View style={styles.body}>{children}</View>
       <View style={styles.meta}>
         <Caption tone="muted">{where}</Caption>
         {card.origin === 'mistake' && <Caption tone="attention">{t.mistake}</Caption>}
@@ -171,6 +155,6 @@ const styles = StyleSheet.create({
   press: { flex: 1 },
   face: { ...StyleSheet.absoluteFill, backfaceVisibility: 'hidden' },
   slab: { flex: 1 },
-  body: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg },
+  body: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg },
   meta: { alignItems: 'center', gap: space.xs },
 });

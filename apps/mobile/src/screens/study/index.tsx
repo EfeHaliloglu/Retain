@@ -17,7 +17,6 @@ import { duration, spring, useReducedMotion } from '@/design/motion';
 import { Body, Caption, Title, UI } from '@/design/text';
 import { color, horizon, radius, space, touch } from '@/design/tokens';
 import { localDb } from '@/features/background';
-import { stopAudioClip } from '@/features/audio/player';
 import { GRADES, intervalParts, type Grade } from '@/features/study/fsrs';
 import { StudyQueue, summary } from '@/features/study/queue';
 import { loadDeck, previewCard, recordReview, studyCounts, type Scope, type StudyCard } from '@/features/study/store';
@@ -62,7 +61,6 @@ export function StudyScreen({ scope }: { scope: Scope }) {
     const q = queue.current;
     if (!q) return;
     const now = new Date();
-    stopAudioClip();
     setStats({ done: q.reviewed.length, remaining: q.remaining, result: q.reviewed.length ? summary(q.reviewed) : null });
     const next = q.next(now);
     setFlipped(false);
@@ -97,7 +95,6 @@ export function StudyScreen({ scope }: { scope: Scope }) {
     });
     return () => {
       alive = false;
-      stopAudioClip();
     };
     // Deste ekran açılınca bir kez kurulur; ayar değişse de oturum ortasında yeniden kurulmaz.
     // eslint-disable-next-line react-hooks/exhaustive-deps

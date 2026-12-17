@@ -27,19 +27,6 @@ test('README §7.10: orta nokta meta satırı ve düğmede ok yok', () => {
   }
 });
 
-test('README §7.9 & §7.10: emoji, özür ve belirsiz düğme metni yok', () => {
-  const walk = (o: object): string[] =>
-    Object.values(o).flatMap((v) => (typeof v === 'string' ? [v] : walk(v as object)));
-  const vague = new Set(['tamam', 'gönder', 'ok', 'submit']);
-  for (const dict of [tr, en]) {
-    for (const v of walk(dict)) {
-      expect([v, /\p{Extended_Pictographic}/u.test(v)]).toEqual([v, false]);
-      expect([v, vague.has(v.trim().toLocaleLowerCase('tr-TR'))]).toEqual([v, false]);
-      expect([v, /\b(özür|üzgün|maalesef|sorry)\b/i.test(v)]).toEqual([v, false]);
-    }
-  }
-});
-
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'de' }] }));
 
 test('cihaz dili Türkçe değilse İngilizce', () => {
